@@ -5,7 +5,7 @@ const CHROME_PATH = process.env.CHROME_PATH || {
   win32: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
   darwin: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
 }[process.platform] || 'google-chrome';
-const PORT = 9237;
+const PORT = Number(process.env.CDP_PORT) || 9237;
 
 async function sleep(ms) {
   return new Promise(r => setTimeout(r, ms));
