@@ -3,8 +3,12 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 
-const CHROME_PATH = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const PORT = 9235;
+// Chrome to drive: CHROME_PATH, else the usual install for this OS.
+const CHROME_PATH = process.env.CHROME_PATH || {
+  win32: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+  darwin: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+}[process.platform] || 'google-chrome';
+const PORT = Number(process.env.CDP_PORT) || 9235;
 
 async function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
@@ -16,6 +20,7 @@ async function runTestSuite() {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'chrome-tp-suite-'));
   const chrome = spawn(CHROME_PATH, [
     '--headless=new',
+    ...(process.getuid && process.getuid() === 0 ? ['--no-sandbox'] : []),
     `--remote-debugging-port=${PORT}`,
     '--disable-gpu',
     '--no-first-run',
@@ -31,7 +36,7 @@ async function runTestSuite() {
 
   try {
     await sleep(1500);
-    const targetUrl = 'file:///C:/Users/ACER/Downloads/thisnotafuckinmusic/index.html';
+    const targetUrl = process.env.TNAFM_URL || require('url').pathToFileURL(require('path').join(__dirname, 'index.html')).href;
     const newTabRes = await fetch(`http://127.0.0.1:${PORT}/json/new`, { method: 'PUT' });
     const tabData = await newTabRes.json();
     const ws = new WebSocket(tabData.webSocketDebuggerUrl);

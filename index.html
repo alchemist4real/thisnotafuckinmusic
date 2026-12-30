@@ -14,7 +14,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&amp;family=Pixelify+Sans:wght@500;700&amp;display=swap">
   <style>
-  :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+  /* Safe areas (notch / home indicator) are padded by the title bar and status bar themselves, so their colour runs edge to edge. */
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   body{margin:0}
   img{max-width:100%}
 /* Layout: one maximised Win98 "Paint" window across the whole browser. Toolbox | camera canvas | docked child windows; chord pads live in the colour palette; status bar at the foot. Single deliberate light look. */
@@ -73,10 +74,10 @@ button{cursor:pointer}
 
 .band{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 /* title bar */
-.titlebar{background:var(--titlebar-bg,linear-gradient(90deg,var(--navy),var(--navy2)));color:var(--title-ink,#111111);padding-block:4px}
-.tb-in{display:flex;align-items:center;gap:8px;min-height:26px}
+.titlebar{background:var(--titlebar-bg,linear-gradient(90deg,var(--navy),var(--navy2)));color:var(--title-ink,#111111);padding-block:max(4px,env(safe-area-inset-top,0px)) 4px}
+.tb-in{display:flex;align-items:center;gap:8px;min-height:26px;min-width:0}
 .tb-in svg{flex:none}
-.tb-in h1{margin:0;font-size:15px;font-weight:700;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-in h1{margin:0;min-width:0;font-size:15px;font-weight:700;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tb-in .doc{font-weight:400;opacity:.85;font-size:13px;white-space:nowrap}
 .tb-btns{margin-left:auto;display:flex;gap:2px}
 .tb-btns span{width:20px;height:18px;background:var(--face);box-shadow:var(--raised);display:grid;place-items:center;color:var(--ink);font:700 11px/1 var(--font-ui)}
@@ -88,7 +89,7 @@ button{cursor:pointer}
 .mb-btn{border:0;background:transparent;padding:4px 9px;margin:2px 0}
 .mb-btn u{text-decoration:underline}
 .mb-btn[aria-expanded="true"]{background:var(--sel);color:var(--sel-ink)}
-.menu{position:absolute;left:0;top:100%;z-index:50;min-width:230px;background:var(--face);box-shadow:var(--raised),3px 3px 0 rgba(0,0,0,.25);padding:3px;display:flex;flex-direction:column}
+.menu{position:absolute;left:0;top:100%;z-index:9500;min-width:min(230px,calc(100vw - 8px));max-width:calc(100vw - 8px);overflow-y:auto;overscroll-behavior:contain;background:var(--face);box-shadow:var(--raised),3px 3px 0 rgba(0,0,0,.25);padding:3px;display:flex;flex-direction:column}
 .menu button{border:0;background:transparent;text-align:left;padding:4px 22px 4px 24px;display:flex;justify-content:space-between;gap:24px;position:relative;white-space:nowrap}
 .menu button:hover,.menu button:focus-visible{background:var(--sel);color:var(--sel-ink);outline:none}
 .menu button[aria-checked="true"]::before{content:"✓";position:absolute;left:8px;font-weight:700}
@@ -127,7 +128,7 @@ input[type=range]::-moz-range-thumb{width:11px;height:21px;background:var(--face
 /* body */
 .main{padding-block:8px}
 .body-in{display:grid;gap:8px;grid-template-columns:auto minmax(0,1fr) minmax(330px,430px);align-items:start}
-@media (max-width:1180px){.body-in{grid-template-columns:auto minmax(0,1fr)}.dock{grid-column:1/-1;display:grid!important;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));align-items:start}}
+@media (max-width:1180px){.body-in{grid-template-columns:auto minmax(0,1fr)}.dock{grid-column:1/-1;display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));align-items:start}}
 @media (max-width:720px){.body-in{grid-template-columns:minmax(0,1fr)}.toolbox{flex-direction:row!important;overflow-x:auto}.tools{grid-template-columns:repeat(8,34px)!important}.optbox{min-width:150px}}
 .toolbox{min-width:0;max-width:100%;display:flex;flex-direction:column;gap:6px;padding:4px 3px;box-shadow:inset 1px 1px var(--hi),inset -1px -1px var(--shade)}
 .tools{display:grid;grid-template-columns:repeat(2,34px);gap:0}
@@ -143,15 +144,16 @@ input[type=range]::-moz-range-thumb{width:11px;height:21px;background:var(--face
 .optbox input[type=range]{height:18px}
 .work{background:var(--shade);box-shadow:var(--sunken);padding:10px;min-width:0;display:flex;flex-direction:column;gap:8px}
 .canvas-wrap{position:relative;background:conic-gradient(#E6E6E6 25%,#FFFFFF 0 50%,#E6E6E6 0 75%,#FFFFFF 0) 0 0/20px 20px;padding:10px;display:grid;place-items:center;box-shadow:inset 1px 1px var(--dark)}
-#out{display:block;width:100%;height:auto;max-width:min(100%,calc((100vh - 270px) * var(--ar,1.7778)));background:#000;box-shadow:2px 2px 0 rgba(0,0,0,.35);image-rendering:auto}
+#out{display:block;width:100%;height:auto;max-width:min(100%,max(calc((100vh - 270px) * var(--ar,1.7778)),calc(70vh * var(--ar,1.7778)),160px));background:#000;box-shadow:2px 2px 0 rgba(0,0,0,.35);image-rendering:auto}
 .stage-msg{position:absolute;left:50%;top:18px;transform:translateX(-50%);max-width:min(560px,90%);background:#FFFFE1;color:var(--ink);border:1px solid var(--ink);padding:8px 28px 8px 10px;font-size:12px;box-shadow:2px 2px 0 rgba(0,0,0,.3);z-index:2}
 .stage-msg button{position:absolute;right:4px;top:4px;border:0;background:transparent;font-weight:700}
 .cam-cta{position:absolute;left:50%;top:34%;transform:translateX(-50%);z-index:2}
 .played{display:flex;align-items:center;gap:8px;background:var(--face);box-shadow:var(--raised);padding:5px 8px}
 .played b{flex:none;font-weight:400}
 .history{display:flex;gap:3px;overflow-x:auto;flex:1;min-width:0;padding:2px;background:var(--paper);box-shadow:var(--field);min-height:28px;align-items:center}
-.hchip{flex:none;padding:1px 7px;background:var(--c);color:var(--on);font:700 13px/1.4 var(--font-px);border:1px solid var(--ink)}
-.hist-empty{color:var(--shade);padding:0 6px;white-space:nowrap}
+.hchip{flex:none;padding:1px 7px;background:var(--c);color:var(--on);font:700 13px/1.4 var(--font-px);border:1px solid var(--ink);border-radius:0;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.hchip:active{filter:brightness(.85)}
+.hist-empty{color:var(--shade);padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 /* child windows */
 .dock{display:flex;flex-direction:column;gap:8px;min-width:0}
 .wnd{background:var(--face);box-shadow:var(--raised);padding:3px;min-width:0;position:relative}
@@ -168,7 +170,7 @@ body:not(.dj-mode) .body-in.dock-collapsed {
 @media (max-width: 1180px) {
   .body-in { grid-template-columns: auto minmax(0, 1fr) !important; }
   .dock-splitter { display: none !important; }
-  .dock { grid-column: 1 / -1; display: grid !important; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); align-items: start; }
+  .dock { grid-column: 1 / -1; display: grid !important; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); align-items: start; }
 }
 @media (max-width: 720px) {
   .body-in { grid-template-columns: minmax(0, 1fr) !important; }
@@ -214,21 +216,25 @@ body:not(.dj-mode) .body-in.dock-collapsed {
   position: fixed !important;
   z-index: 100;
   box-shadow: 3px 3px 12px rgba(0,0,0,0.35), var(--raised) !important;
-  min-width: 280px;
-  max-width: 98vw;
-  max-height: calc(100vh - 64px);
+  min-width: min(260px, calc(100vw - 8px));
+  max-width: calc(100vw - 8px);
+  max-height: calc(100vh - var(--wm-top, 8px) - 4px);
+  max-height: calc(100dvh - var(--wm-top, 8px) - 4px);
 }
+/* Floating windows scroll their own body instead of spilling outside the frame. */
+.wnd.floating:not(.min) > .wnd-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.wnd.floating > .wnd-title { flex: none; }
 .wnd.maximized {
   position: fixed !important;
-  top: 52px !important;
-  left: 4px !important;
-  right: 4px !important;
-  bottom: 28px !important;
+  top: var(--wm-top, 52px) !important;
+  left: calc(env(safe-area-inset-left, 0px) + 4px) !important;
+  right: calc(env(safe-area-inset-right, 0px) + 4px) !important;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 4px) !important;
   width: auto !important;
   height: auto !important;
   max-width: none !important;
   max-height: none !important;
-  z-index: 9998 !important;
+  z-index: 9000 !important;
   box-shadow: 3px 3px 12px rgba(0,0,0,0.5), var(--raised) !important;
   display: flex !important;
   flex-direction: column !important;
@@ -354,6 +360,13 @@ body:not(.dj-mode) .body-in.dock-collapsed {
   cursor: nesw-resize;
   z-index: 16;
 }
+.wnd .resizer-corner.sw {
+  /* the palette's .sw swatch class would otherwise paint this handle as a coloured box */
+  background: none;
+  border: 0;
+  padding: 0;
+  outline: 0;
+}
 .wnd.floating .resizer-corner.sw {
   display: block;
   bottom: 0;
@@ -471,6 +484,12 @@ textarea{width:100%;min-height:300px;resize:vertical;font-family:var(--font-mono
 .drop-empty b{color:var(--ink)}
 /* palette */
 .palette{padding-block:6px 8px;border-top:1px solid var(--hi)}
+/* desktop / laptop: the chord pads are the instrument, so they stay on screen at the bottom
+   instead of starting below the tall dock column; the camera shrinks to leave them room */
+@media (min-width:1000px) and (min-height:640px){
+  body:not(.dj-mode):not(.full-video-mode) .palette{position:sticky;bottom:0;z-index:40;background:var(--face);box-shadow:0 -2px 0 var(--shadow,rgba(0,0,0,.25))}
+  body:not(.dj-mode):not(.full-video-mode) #out{max-width:min(100%,max(calc((100vh - 440px) * var(--ar,1.7778)),calc((100dvh - 440px) * var(--ar,1.7778)),320px))}
+}
 .pal-in{display:flex;gap:10px;align-items:stretch}
 .curbox{position:relative;width:88px;flex:none;background:var(--face);box-shadow:var(--sunken)}
 .curbox .sw2{position:absolute;width:48px;height:48px;border:1px solid var(--ink);display:grid;place-items:center;font:700 14px/1 var(--font-px);text-align:center;padding:2px;overflow:hidden}
@@ -481,6 +500,8 @@ textarea{width:100%;min-height:300px;resize:vertical;font-family:var(--font-mono
 .mods{display:grid;gap:3px;grid-template-columns:repeat(6,minmax(0,1fr))}
 @media (max-width:900px){.pal-in{flex-direction:column}.curbox{display:none}.slots{grid-template-columns:repeat(4,minmax(0,1fr))}.mods{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .slot{--c:var(--d1);--on:var(--on-dark);background:var(--face);box-shadow:var(--raised);padding:3px;display:flex;flex-direction:column;gap:2px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;min-width:0}
+/* an instrument surface: sliding a finger across pads must change chord, not scroll the page */
+.slots:not(.editing) .slot{touch-action:none;-webkit-touch-callout:none}
 .slot.press,.slot.active{box-shadow:var(--pressed)}
 .sw{background:var(--c);color:var(--on);border:1px solid var(--ink);padding:3px 5px 2px;display:flex;flex-direction:column;min-width:0;position:relative}
 .slot.active .sw{outline:2px solid var(--ink);outline-offset:-4px}
@@ -495,7 +516,7 @@ textarea{width:100%;min-height:300px;resize:vertical;font-family:var(--font-mono
 .slot-notes{font:10px/1.2 var(--font-mono);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .slot.mute{--c:var(--mute);--on:var(--on-light)}
 .slot.mute .bigname{font:700 clamp(20px,2vw,30px)/1.05 var(--font-px)}
-.mod{background:var(--face);border:0;box-shadow:var(--raised);padding:3px 6px;display:flex;align-items:center;gap:6px;text-align:left;min-width:0}
+.mod{background:var(--face);border:0;box-shadow:var(--raised);padding:3px 6px;display:flex;align-items:center;gap:6px;text-align:left;min-width:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .mod.on{box-shadow:var(--pressed);background:repeating-conic-gradient(var(--face) 0 25%,var(--hi) 0 50%) 0 0/2px 2px}
 .mod.latched{outline:2px solid var(--navy);outline-offset:-5px}
 .mod .glyph{color:var(--navy);flex:none}
@@ -503,21 +524,81 @@ textarea{width:100%;min-height:300px;resize:vertical;font-family:var(--font-mono
 .mod small{display:block;font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mod span:nth-child(2){min-width:0;flex:1}
 .pal-side{display:flex;flex-direction:column;gap:4px;justify-content:center;flex:none}
-@media (max-width:900px){.pal-side{flex-direction:row;flex-wrap:wrap}}
+@media (max-width:900px){.pal-side{flex-direction:row;flex-wrap:wrap}.pal-side .btn98{flex:1 1 0;min-height:36px}}
+/* phones: 4 x 2 pads (7 chords + Mute) that stay readable at 320px, compact modifier buttons */
+@media (max-width:520px){
+  .slot{padding:2px}
+  .sw{padding:2px 4px 1px}
+  .slot-in,.slot.mute .bigname{font-size:clamp(17px,5.4vw,22px)}
+  .slot-meta{padding:0 1px;gap:2px}
+  .slot-meta .how{display:none}
+  .slot-meta .glyph svg{width:20px;height:15px}
+  .mod{padding:3px 4px;gap:4px;min-height:40px}
+  .mod b{font-size:12px}
+  .mod small{display:none}
+  .mod .glyph svg{width:20px;height:15px}
+  .mod .key{display:none}
+  .played{padding:4px 6px;gap:5px}
+}
+@media (max-width:360px){.mod .glyph{display:none}.sw .roman{font-size:11px}}
+/* landscape phones: one row of 8 pads and one row of 6 modifiers so the instrument fits the short screen */
+@media (max-height:500px) and (min-width:600px) and (orientation:landscape){
+  .slots{grid-template-columns:repeat(8,minmax(0,1fr))}
+  .mods{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .slot-meta .how,.mod small{display:none}
+  .slot-in,.slot.mute .bigname{font-size:20px}
+  .mod{padding:2px 4px;min-height:34px}
+  .mod b{font-size:12px}
+  .pal-side .btn98{min-height:30px}
+}
+/* phones and tablets: the pads are pinned to the bottom of the screen too, in a compact form:
+   chord names only, one sideways-scrolling row of modifiers; "Edit chords" and "Gestures"
+   stay reachable from the Edit and View menus */
+@media (max-width:999px), (max-height:639px){
+  body:not(.dj-mode):not(.full-video-mode) .palette{position:sticky;bottom:0;z-index:40;background:var(--face);box-shadow:0 -2px 0 var(--shadow,rgba(0,0,0,.25));padding-block:3px max(3px,env(safe-area-inset-bottom,0px))}
+  body:not(.dj-mode):not(.full-video-mode) .palette .pal-side{display:none}
+  body:not(.dj-mode):not(.full-video-mode) .palette .curbox{display:none}
+  body:not(.dj-mode):not(.full-video-mode) .palette .pal-grid{gap:3px}
+  body:not(.dj-mode):not(.full-video-mode) .palette .slot{padding:2px;gap:0}
+  body:not(.dj-mode):not(.full-video-mode) .palette .slot-meta,
+  body:not(.dj-mode):not(.full-video-mode) .palette .slot-notes{display:none}
+  body:not(.dj-mode):not(.full-video-mode) .palette .sw{padding:2px 4px;min-height:40px;justify-content:center}
+  body:not(.dj-mode):not(.full-video-mode) .palette .mods{display:flex;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+  body:not(.dj-mode):not(.full-video-mode) .palette .mods::-webkit-scrollbar{display:none}
+  body:not(.dj-mode):not(.full-video-mode) .palette .mod{flex:1 0 auto;min-width:76px;min-height:40px;padding:2px 6px}
+  body:not(.dj-mode):not(.full-video-mode) .palette .mod small,
+  body:not(.dj-mode):not(.full-video-mode) .palette .mod .key{display:none}
+  body:not(.dj-mode):not(.full-video-mode) .palette .mod b{font-size:12px;white-space:nowrap}
+}
+/* short landscape phones: every pixel of height counts, so pads drop the roman numeral */
+@media (max-height:500px) and (orientation:landscape){
+  body:not(.dj-mode):not(.full-video-mode) .palette .sw .roman{display:none}
+  body:not(.dj-mode):not(.full-video-mode) .palette .slots{grid-template-columns:repeat(8,minmax(0,1fr))}
+  body:not(.dj-mode):not(.full-video-mode) .palette .slot-in,body:not(.dj-mode):not(.full-video-mode) .palette .slot.mute .bigname{font-size:clamp(15px,2.6vw,20px)}
+  body:not(.dj-mode):not(.full-video-mode) .palette .sw{min-height:34px}
+  body:not(.dj-mode):not(.full-video-mode) .palette .mod{min-height:36px}
+}
 /* status bar */
-.status{padding-block:3px;border-top:1px solid var(--hi)}
+.status{padding-block:3px max(3px,env(safe-area-inset-bottom,0px));border-top:1px solid var(--hi)}
 .st-in{display:flex;gap:3px;flex-wrap:wrap}
 .st{box-shadow:inset 1px 1px var(--shade),inset -1px -1px var(--hi);padding:2px 8px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.st.msg{flex:1;min-width:200px;overflow:hidden;text-overflow:ellipsis}
+.st.msg{flex:1;min-width:min(200px,100%);overflow:hidden;text-overflow:ellipsis}
 .st.rec{color:var(--rec);font-weight:700}
 /* dialogs */
-.modal{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:rgba(0,0,0,.25);padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
-.dlg{width:min(720px,100%);max-height:calc(100vh - 40px);display:flex;flex-direction:column;background:var(--face);box-shadow:var(--raised),4px 4px 0 rgba(0,0,0,.35);padding:3px}
-.dlg .wnd-body{overflow:auto}
+.modal{position:fixed;inset:0;z-index:10000;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;overscroll-behavior:contain;background:rgba(0,0,0,.25);padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.dlg{width:min(720px,100%);min-width:0;max-width:100%;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;background:var(--face);box-shadow:var(--raised),4px 4px 0 rgba(0,0,0,.35);padding:3px}
+.dlg .wnd-body{overflow:auto;min-height:0;flex:1 1 auto}
+.dlg .wnd-title{cursor:default;background:var(--titlebar-bg,linear-gradient(90deg,var(--navy),var(--navy2)));color:var(--title-ink,#111111)}
+.dlg .wnd-title>button{margin-left:auto;flex:none;width:18px;height:16px;border:0;background:var(--face);box-shadow:var(--raised);color:var(--ink);font:700 11px/1 var(--font-ui);padding:0;display:grid;place-items:center}
+.dlg .wnd-title>button:active{box-shadow:var(--pressed)}
+.dlg .tabs{overflow-x:auto;scrollbar-width:none;flex:none}
+.dlg .tabs::-webkit-scrollbar{display:none}
+.dlg .tabs button{flex:none;white-space:nowrap}
 .dlg.small{width:min(460px,100%)}
 .dlg-foot{display:flex;justify-content:flex-end;gap:6px;padding:8px}
 .dlg-foot .btn98{min-width:76px}
-.opt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px 18px}
+.opt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:12px 18px}
+#dlgOpt .dlg{min-width:0}
 .field{display:grid;gap:4px;min-width:0}
 .frow{display:flex;justify-content:space-between;gap:8px}
 .frow output{font-family:var(--font-mono);font-size:11px;color:var(--muted)}
@@ -551,16 +632,27 @@ body.full-video-mode #dock,
 body.full-video-mode #dockSplitter,
 body.full-video-mode .palette,
 body.full-video-mode .status{display:none!important}
-body.full-video-mode .main{padding:0!important;margin:0!important;max-width:none!important;width:100vw!important;height:100vh!important}
+body.full-video-mode .main{padding:0!important;margin:0!important;max-width:none!important;width:100vw!important;height:100vh!important;height:100dvh!important}
 body.full-video-mode .body-in,
 body.full-video-mode .work,
-body.full-video-mode .canvas-wrap{width:100vw!important;height:100vh!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}
-body.full-video-mode #out{width:100vw!important;height:100vh!important;object-fit:contain;background:#000}
-.exit-full-video{display:none;position:fixed;top:10px;right:10px;z-index:10005;padding:6px 14px;font-weight:700;background:var(--face);box-shadow:var(--raised);cursor:pointer;font-family:var(--font-ui);font-size:12px}
+body.full-video-mode .canvas-wrap{width:100vw!important;height:100vh!important;height:100dvh!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}
+body.full-video-mode .canvas-wrap{position:fixed!important;inset:0!important;z-index:10000;background:#000!important;place-items:center}
+body.full-video-mode #out{width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;object-fit:contain;background:#000;box-shadow:none}
+.exit-full-video{display:none;position:fixed;top:max(10px,env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));z-index:10005;padding:6px 14px;min-height:40px;font-weight:700;background:var(--face);box-shadow:var(--raised);cursor:pointer;font-family:var(--font-ui);font-size:12px}
 body.full-video-mode .exit-full-video{display:block}
+/* full video: floating record control (touch devices have no Shift+R) */
+.fv-rec{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));z-index:10005;align-items:center;gap:6px;background:var(--face);box-shadow:var(--raised);padding:4px;font-family:var(--font-ui)}
+body.full-video-mode .fv-rec{display:flex}
+.fv-rec .btn98{min-height:44px;min-width:44px;font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.fv-rec .fv-time{font:24px/1 var(--font-lcd);background:var(--lcd,#0b140b);color:var(--lcd-ink,#57FF6A);padding:8px 10px;box-shadow:var(--sunken);min-width:7.5ch;text-align:center;font-variant-numeric:tabular-nums}
+.fv-rec .fv-time.on{color:#FF4545}
+.fv-rec .fv-shape{font-size:11px;color:var(--muted);padding:0 4px;white-space:nowrap}
+@media (max-width:360px){.fv-rec .fv-shape{display:none}.fv-rec .fv-time{font-size:20px;padding:8px 6px}}
+/* 721–768px: the toolbox turns into a full-width row, which squeezed the camera preview to a sliver; stack the columns there too */
+@media (max-width:768px){.body-in{grid-template-columns:minmax(0,1fr)!important}}
 
 /* studio quick-hud for live parameters */
-.studio-quick-hud{position:fixed;bottom:36px;right:12px;z-index:9999;background:var(--face);box-shadow:var(--raised);padding:4px 8px;display:flex;align-items:center;gap:8px;font-size:11px}
+.studio-quick-hud{position:fixed;bottom:calc(36px + env(safe-area-inset-bottom,0px));right:max(12px,env(safe-area-inset-right,0px));max-width:calc(100vw - 24px);flex-wrap:wrap;z-index:9600;background:var(--face);box-shadow:var(--raised);padding:4px 8px;display:flex;align-items:center;gap:8px;font-size:11px}
 .studio-quick-hud label{display:flex;align-items:center;gap:4px;font-weight:700}
 .studio-quick-hud input[type="range"]{width:56px;height:14px}
 
@@ -571,14 +663,72 @@ body.full-video-mode .exit-full-video{display:block}
   .tools{display:flex;flex-wrap:wrap;gap:2px}
   .dock{width:100%;max-width:none}
   .pal-grid{grid-template-columns:1fr}
-  .slots{grid-template-columns:repeat(7,1fr);overflow-x:auto}
-  .wnd.floating{max-width:96vw}
+  .slots{grid-template-columns:repeat(4,minmax(0,1fr))}
+  /* One column up to tablet portrait: a full-width toolbox row must not squeeze the camera column. */
+  .body-in,body:not(.dj-mode) .body-in.dock-collapsed{grid-template-columns:minmax(0,1fr)!important}
+  .toolbox{flex-direction:row!important;flex-wrap:wrap;overflow-x:auto}
+  .optbox{flex:1 1 180px;width:auto;min-width:0!important;min-height:0;flex-direction:row;align-items:center;gap:8px;text-align:left}
+  .optbox input[type=range]{flex:1;min-width:60px}
+}
+/* Toolbar: one horizontally scrolling row on phones (portrait and landscape) instead of a wall of
+   wrapped buttons that pushes the camera off the first screen. */
+@media (max-width:720px), (max-height:500px) and (max-width:1100px){
+  .tbar-in{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:1px;
+    -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}
+  .tbar-in::-webkit-scrollbar{display:none}
+  .tbar-in>*{flex:none}
+  .toolbar{padding-block:4px}
+}
+/* Short landscape phones: let the camera use the height that the compact chrome frees up. */
+@media (max-height:500px) and (orientation:landscape){
+  #out{max-width:min(100%,calc((100vh - 150px) * var(--ar,1.7778)))}
+  .main{padding-block:4px}
+}
+/* Phones: tighter gutters, drop decorative title-bar chrome so the mode switch always fits. */
+@media (max-width:600px){
+  .band{padding-left:max(6px,env(safe-area-inset-left,0px));padding-right:max(6px,env(safe-area-inset-right,0px))}
+  .tb-in{gap:6px}
+  .tb-in .doc,.tb-btns{display:none}
+  .tb-in h1{flex:1 1 auto}
+  .tb-in .mode-switch-box{margin-right:0;flex:none}
+  .tb-in .mode-btn{padding:2px 6px}
+  .main{padding-block:6px}
+  .work{padding:6px}
+  .canvas-wrap{padding:6px}
+  .mb-btn{padding-inline:7px}
+  .played{flex-wrap:wrap}
+}
+@media (max-width:360px){
+  .tb-in h1{font-size:13px}
+  .tb-in .mode-btn{font-size:10px;padding:2px 4px}
+  .mb-btn{padding-inline:5px}
+}
+/* Touch: finger-sized targets for window chrome, menus and dialogs; docked title bars let the page
+   scroll vertically (a sideways drag still tears the window off). */
+@media (pointer:coarse){
+  .mb-btn{min-height:40px;min-width:40px;margin:0}
+  .tool{width:40px;height:40px}
+  .menu button{min-height:40px;align-items:center}
+  .tb-in .mode-btn{min-height:36px}
+  .wnd-btns{gap:4px}
+  .wnd-btns button,.dlg .wnd-title>button{width:40px;height:36px;font-size:14px}
+  .wnd-title{min-height:40px}
+  .wnd:not(.floating) > .wnd-title{touch-action:pan-y}
+  .wnd.floating .resizer-handle.se{width:28px;height:28px}
+  .wnd.floating .resizer-corner{width:24px;height:24px}
+  .wnd.floating .resizer-edge.n,.wnd.floating .resizer-edge.s{height:10px}
+  .wnd.floating .resizer-edge.e,.wnd.floating .resizer-edge.w{width:10px}
+  .toolbar .btn98,.toolbar .sel98 select{min-height:40px}
+  .dlg-foot .btn98{min-height:40px}
+  .exit-full-video{min-height:44px}
 }
 
 /* ---------- DJ Console & Mode Switcher CSS ---------- */
 .mode-switch-box{display:flex;gap:3px;margin-left:auto;margin-right:8px}
 .mode-btn{padding:2px 8px;font-size:11px;font-weight:700}
 .mode-btn.active{box-shadow:var(--pressed);background:var(--lite);color:var(--ink)}
+/* narrow phones: icon-only mode buttons so the title bar's window buttons stay on screen */
+@media (max-width: 480px){.mode-switch-box{margin-right:4px;flex:0 0 auto}.mode-btn,.tb-in .mode-btn{min-width:40px;min-height:36px;padding:2px 4px;font-size:0;gap:0}.mode-btn::before{font-size:14px;line-height:1}#btnModeGuitar::before{content:'\1F3B8'}#btnModeDJ::before{content:'\1F3A7'}}
 
 /* DJ Workspace Container & Body Grid */
 body.dj-mode .toolbox,
@@ -618,6 +768,14 @@ body.dj-mode #dock {
   flex-direction: column !important;
   gap: 8px !important;
 }
+/* desktop DJ: camera + recorder stack on the left, the decks fill the right column from the top.
+   The dock splitter has no job here and used to be auto-placed in the right column's first row,
+   pushing the console down and leaving an empty band above it. */
+body.dj-mode #dockSplitter { display: none !important; }
+body.dj-mode .work { grid-row: 1; }
+body.dj-mode #dock { grid-row: 2; }
+body.dj-mode .dj-workspace { grid-row: 1 / span 2; }
+body.dj-mode .body-in { grid-template-rows: auto 1fr; }
 body.dj-mode .dj-workspace {
   grid-column: 2 !important;
   display: flex !important;
@@ -629,17 +787,23 @@ body.dj-mode .dj-workspace {
 @media (max-width: 1100px) {
   body.dj-mode .body-in {
     grid-template-columns: 1fr !important;
+    grid-template-rows: none;
   }
   body.dj-mode .work,
   body.dj-mode #dock,
   body.dj-mode .dj-workspace {
     grid-column: 1 !important;
+    grid-row: auto;
+  }
+  /* single column: the decks are what you came for, put them first */
+  body.dj-mode .dj-workspace {
+    order: -1;
   }
 }
 
 .dj-grid {
   display: grid;
-  grid-template-columns: minmax(220px, 1fr) 200px minmax(220px, 1fr);
+  grid-template-columns: minmax(200px, 1fr) minmax(236px, 300px) minmax(200px, 1fr);
   gap: 8px;
   background: var(--face);
   padding: 6px;
@@ -1277,22 +1441,115 @@ body.dj-mode .dj-workspace {
   padding: 1px 4px;
 }
 
+/* ---- DJ console: responsive layout & touch polish ---- */
+.wave-canvas-wrap { position: relative; height: 54px; min-width: 0; }
+.wave-canvas-wrap .wave-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dj-mixer { min-width: 0; }
+.dj-mixer > * { max-width: 100%; }
+.xf-curve-controls, .motor-torque-row, .scratch-env-row, .vinyl-vintage-row { flex-wrap: wrap; row-gap: 3px; }
+.dj-sampler-toolbar { flex-wrap: wrap; gap: 3px; }
+.sampler-title-group { flex-wrap: wrap; }
+.mixer-eq-block .eq-channel { flex: 1 1 0; min-width: 0; }
+.eq-channel label { display: grid; grid-template-columns: 26px 1fr; align-items: center; gap: 2px; width: 100%; }
+.eq-channel input[type=range] { width: 100%; min-width: 40px; height: 22px; }
+.crossfader-block input[type=range]#crossfader { height: 30px; }
+#crossfader::-webkit-slider-runnable-track { height: 6px; background: #1a1a1a; }
+#crossfader::-webkit-slider-thumb { width: 18px; height: 28px; margin-top: -11px; background: linear-gradient(90deg, var(--face) 0 40%, var(--ink) 40% 60%, var(--face) 60%); }
+#crossfader::-moz-range-thumb { width: 18px; height: 28px; background: linear-gradient(90deg, var(--face) 0 40%, var(--ink) 40% 60%, var(--face) 60%); }
+.turntable-box { width: min(180px, 100%); height: auto; aspect-ratio: 1 / 1; }
+.turntable-canvas { width: 100%; height: 100%; display: block; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.dj-deck-head { gap: 6px; }
+.dj-deck-head > span:first-child { flex: 0 0 auto; white-space: nowrap; }
+.dj-track-title { min-width: 0; max-width: none; flex: 1 1 auto; text-align: right; }
+.dj-fx-pad, .loop-btn, .beatjump-btn, .cues-row button, .deck-transport button, .pitch-bend-btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.crate-list { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.crate-tree-item { min-height: 22px; }
+
+.dj-deck.deck-drop-over { outline: 2px dashed var(--navy); outline-offset: -3px; background: rgba(0, 0, 128, 0.08); }
+@media (max-width: 768px) {
+  /* stacked crate: folders become a swipeable chip row instead of a tall tree */
+  .crate-tree { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--shade); padding: 4px; scrollbar-width: thin; }
+  .crate-tree-item { flex: 0 0 auto; white-space: nowrap; }
+  .crate-wrap { gap: 0; }
+  .crate-list { max-height: 50vh; }
+  #wCrateExplorer .wnd-body > div:last-child { flex-wrap: wrap; gap: 2px 8px; }
+}
+@media (max-width: 480px) {
+  .crate-table th:nth-child(3), .crate-table td:nth-child(3),
+  .crate-table th:nth-child(4), .crate-table td:nth-child(4),
+  .crate-table th:nth-child(6), .crate-table td:nth-child(6) { display: none; }
+  .crate-table td:first-child { white-space: normal; min-width: 96px; line-height: 1.2; }
+  .crate-table th, .crate-table td { padding-left: 4px; padding-right: 4px; }
+  .btn-quick-load { margin-right: 0; }
+}
+
+/* Phones: decks side by side, mixer full width underneath */
+@media (max-width: 680px) and (min-width: 360px) {
+  .dj-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "a b" "m m"; gap: 6px; padding: 4px; }
+  #deckBoxA { grid-area: a; }
+  #deckBoxB { grid-area: b; }
+  .dj-mixer { grid-area: m; }
+  .dj-deck { padding: 5px; gap: 5px; }
+  .dj-deck-head { flex-direction: column; align-items: stretch; gap: 1px; }
+  .dj-track-title { text-align: left; font-size: 13px; }
+  .deck-controls { gap: 4px; }
+  .deck-transport, .cues-row { gap: 3px; }
+  .cues-row button { font-size: 0; }
+  .cues-row button::after { font-size: 11px; }
+  .cues-row button[id$="1"]::after { content: "1"; }
+  .cues-row button[id$="2"]::after { content: "2"; }
+  .cues-row button[id$="3"]::after { content: "3"; }
+  .cues-row button[id$="4"]::after { content: "4"; }
+  .deck-loop-row > span:first-child, .deck-beatjump-row > span:first-child { display: none; }
+  .deck-loop-row, .deck-beatjump-row { gap: 3px !important; }
+  .deck-loop-row .loop-btn, .deck-beatjump-row .beatjump-btn { flex: 1; min-width: 0; padding: 2px 1px; }
+  .pitch-control-row input[type=range] { min-width: 0; }
+}
+@media (max-width: 680px) {
+  .mixer-eq-block { gap: 12px; }
+}
+/* Coarse pointers (touch): finger-sized targets */
+@media (pointer: coarse) {
+  #djWorkspace .btn98 { min-height: 32px; }
+  #djWorkspace .xf-curve-btn, #djWorkspace .hamster-btn, #djWorkspace .torque-btn, #djWorkspace .env-btn, #djWorkspace .vinyl-btn { font-size: 11px; padding: 2px 6px; }
+  #djWorkspace .loop-btn, #djWorkspace .beatjump-btn { font-size: 11px; }
+  #djWorkspace .pitch-bend-btn { min-width: 32px; height: 32px; font-size: 16px; }
+  #djWorkspace .sampler-action-btn { font-size: 10px; }
+  #djWorkspace .sampler-pad-select, #djWorkspace .sampler-roll-select { height: 30px; font-size: 11px; max-width: none; }
+  #djWorkspace .sampler-badge { font-size: 10px; padding: 2px 4px; }
+  #djWorkspace .dj-fx-pad { min-height: 60px; font-size: 11px; }
+  #djWorkspace .dj-fx-pad .pad-lbl { font-size: 11px; }
+  #djWorkspace .dj-fx-pad .pad-icon { font-size: 16px; }
+  #djWorkspace input[type=range] { height: 32px; }
+  #djWorkspace input[type=range]::-webkit-slider-thumb { width: 16px; height: 28px; margin-top: -12px; }
+  #djWorkspace #crossfader::-webkit-slider-thumb { width: 24px; height: 32px; margin-top: -13px; }
+  #djWorkspace .sampler-sliders-row { font-size: 10px; }
+  #djWorkspace .crate-toolbar button { min-height: 34px; }
+  #djWorkspace .crate-tree-item { min-height: 34px; }
+  #djWorkspace .crate-table td { padding-top: 6px; padding-bottom: 6px; }
+  #djWorkspace .btn-quick-load { min-height: 30px; padding: 2px 8px; }
+  #djWorkspace .crate-mini-wave { width: 64px; height: 22px; }
+}
+
 /* Window Maximized & Minimized Styles */
 .wnd.maximized {
   position: fixed !important;
-  top: 56px !important;
-  left: 6px !important;
-  right: 6px !important;
-  bottom: 6px !important;
+  top: var(--wm-top, 56px) !important;
+  left: calc(env(safe-area-inset-left, 0px) + 4px) !important;
+  right: calc(env(safe-area-inset-right, 0px) + 4px) !important;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 4px) !important;
   width: auto !important;
   height: auto !important;
-  z-index: 9999 !important;
+  max-width: none !important;
+  max-height: none !important;
+  z-index: 9000 !important;
   box-shadow: 2px 2px 0 var(--dark), 1px 1px 0 var(--shade), var(--raised) !important;
   display: flex !important;
   flex-direction: column !important;
 }
 .wnd.maximized .wnd-body {
   flex: 1 !important;
+  min-height: 0 !important;
   overflow-y: auto !important;
 }
 .wnd.min .wnd-body {
@@ -1303,7 +1560,6 @@ body.dj-mode .dj-workspace {
 }
 
 @media (max-width: 768px) {
-  .dj-grid { grid-template-columns: 1fr; }
   .crate-wrap { grid-template-columns: 1fr; }
 }
 
@@ -1410,7 +1666,7 @@ body.dj-mode .dj-workspace {
             </fieldset>
             <fieldset class="radios" aria-label="Picture to record">
               <label><input type="radio" name="q-recSource" data-set="recSource" value="canvas">Camera picture</label>
-              <label><input type="radio" name="q-recSource" data-set="recSource" value="tab">Whole app (full width)</label>
+              <label><input type="radio" name="q-recSource" data-set="recSource" value="tab">Whole app</label>
             </fieldset>
             <p class="rec-info" id="recInfo"></p>
             <div class="rec-tools"><button class="btn98" type="button" id="snapBtn">Snapshot</button><button class="btn98" type="button" id="recSetup">Recording setup…</button><button class="btn98" type="button" id="btnCaptureCrate" style="font-weight:700" title="Capture 4-bar loop into local DJ Crate">⏺ Capture to Crate</button></div>
@@ -1825,6 +2081,7 @@ body.dj-mode .dj-workspace {
 
 
 <button class="exit-full-video btn98" id="exitFullVid" type="button">✕ Exit Full Video (Esc)</button>
+<div class="fv-rec" id="fvRec" role="group" aria-label="Record in full video"><button class="btn98" id="fvRecBtn" type="button" aria-label="Record"><span class="rdot"></span>Rec</button><button class="btn98" id="fvPauseBtn" type="button" aria-label="Pause" disabled>❚❚</button><span class="fv-time" id="fvTime" aria-live="off">00:00:00</span><span class="fv-shape" id="fvShape"></span></div>
 
 <div class="studio-quick-hud" id="studioQuickHud" hidden>
   <span><b>REC HUD</b></span>
@@ -2165,15 +2422,19 @@ const Theory=(()=>{
     return landmarks[f.tip].y < landmarks[f.pip].y;
   }
 
-  function isThumbExtended(landmarks, handedness) {
+  /* thr (optional, ~0.55..1.25): how far the thumb tip must reach from the pinky
+     knuckle, in palm lengths, to count as "out". Stops a thumb tucked against the
+     index finger from reading as raised. Omit it for the plain direction test. */
+  function isThumbExtended(landmarks, handedness, thr) {
     if (!landmarks || landmarks.length < 5) return false;
     const thumbTip = landmarks[4];
     const thumbIp = landmarks[3];
-    if (handedness === "Right") {
-      return thumbTip.x > thumbIp.x;
-    } else {
-      return thumbTip.x < thumbIp.x;
-    }
+    const dirOk = handedness === "Right" ? thumbTip.x > thumbIp.x : thumbTip.x < thumbIp.x;
+    if (!dirOk || !thr || landmarks.length < 21) return dirOk;
+    const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    const palm = d(landmarks[0], landmarks[9]);
+    if (!(palm > 1e-4)) return dirOk;
+    return d(thumbTip, landmarks[17]) / palm >= thr;
   }
 
   function getHandHorizontalTilt(landmarks, handedness) {
@@ -2207,9 +2468,9 @@ const Theory=(()=>{
     }
   }
 
-  function classifyChord(landmarks, handedness) {
+  function classifyChord(landmarks, handedness, thumbThr) {
     if (!landmarks || landmarks.length < 21) return null;
-    const thumb = isThumbExtended(landmarks, handedness);
+    const thumb = isThumbExtended(landmarks, handedness, thumbThr);
     const index = isFingerExtended(landmarks, "index");
     const middle = isFingerExtended(landmarks, "middle");
     const ring = isFingerExtended(landmarks, "ring");
@@ -2282,13 +2543,16 @@ const Theory=(()=>{
     }
     return stableChordState;
   }
+  function resetChordStabilizer() {
+    stableChordState = null; candidateChordState = null; candidateChordSince = 0; lastChordSeenValidTime = 0;
+  }
 
   return {
     NOTE_S, NOTE_F, Q, SCALES, INT, TUNINGS, mod12, parseChord, chordName, keyFlats, scalePcs, diatonic,
     buildSlots, romanOf, applyMod, voiceChord, shapes, names,
     MAJOR_SCALE, KEY_TONICS, DEGREE_SEMITONES, NUMERAL_TO_DEGREE, getDegreeFreq, getChordTones, getSolidNotes,
     getChordName, getFullChordName, isFingerExtended, isThumbExtended, getHandHorizontalTilt, classifyChord,
-    getRightHandQualityIndex, getVolumeFromHeight, stabilizeChordState
+    getRightHandQualityIndex, getVolumeFromHeight, stabilizeChordState, resetChordStabilizer
   };
 })();
 </script>
@@ -2331,8 +2595,9 @@ const RES={
   '1:1':{480:[480,480],720:[720,720],1080:[1080,1080]},
   '4:5':{480:[480,600],720:[720,900],1080:[1080,1350]}
 };
-const VMIMES=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.4D401F,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm;codecs=h264,opus','video/mp4','video/webm'];
-const AMIMES=['audio/webm;codecs=opus','audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm'];
+/* MediaRecorder formats, best first. Chrome/Edge 126+ and Safari take the MP4 lines, Firefox and older Chrome the WebM ones; the bare containers are last-resort fallbacks. */
+const VMIMES=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.4D401F,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm;codecs=h264,opus','video/webm;codecs=av1,opus','video/mp4','video/webm'];
+const AMIMES=['audio/webm;codecs=opus','audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/ogg;codecs=opus','audio/webm'];
 const SAMPLE=`[Intro]
 C    Am   F    G
 
@@ -2356,8 +2621,8 @@ const DEF={key:0,scale:'major',slotPreset:'diatonic',names:'auto',preset:'warm',
   playMode:'hold',pattern:'strumUp',strum:28,bpm:112,ring:1.8,settle:120,register:'mid',voicing:'close',voiceLead:true,addBass:true,
   assign:'side',swap:false,mirror:true,heightMode:'volume',conf:.6,thumb:.85,leftHandOnly:false,
   showGuitar:true,showUke:false,showPiano:true,dotLabels:'interval',lefty:false,
-  filter:'camcorder',fxAmt:.8,frame:'16:9',res:720,fps:30,osd:true,burnChord:true,burnHands:true,scopeOn:true,burnEnergy:true,
-  recMode:'av',recSource:'canvas',showCursor:true,hideRecWnd:false,format:'auto',vbr:8,abr:256,countdown:3,useMic:false,micDevice:'',micGain:1,appGain:1,aec:false,ns:false,agc:false,monitor:false,limiter:true,
+  filter:'camcorder',fxAmt:.8,frame:'16:9',res:720,fps:30,osd:true,burnChord:true,burnHands:true,scopeOn:true,burnEnergy:true,burnDJ:true,
+  recMode:'av',recSource:'canvas',tabFit:'fit',showCursor:true,hideRecWnd:false,format:'auto',vbr:8,abr:256,countdown:3,useMic:false,micDevice:'',micGain:1,appGain:1,aec:false,ns:false,agc:false,monitor:false,limiter:true,
   panels:{wRec:true,wChord:true,wSheet:true,wGuide:true},slots:null,sheetText:SAMPLE,sheetImg:null,tab:'text',
   tpTheme:'matrix',tpDiagMode:'fretboard',tpAutoAdvance:false,tpScrollSpeed:1.0,tpMetronomeSync:false,tpBeatsPerChord:4};
 const STORE = 'retro_paint_synth_v2';
@@ -2410,11 +2675,12 @@ function ensureAudio(){
   if(!A.ctx){
     const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
     const ctx=new C({latencyHint:'interactive'});A.ctx=ctx;
-    A.bus=ctx.createGain();A.tone=ctx.createBiquadFilter();A.tone.type='lowpass';A.tone.frequency.value=18000;A.tone.Q.value=.5;
+    A.bus=ctx.createGain();A.expr=ctx.createGain();A.tone=ctx.createBiquadFilter();A.tone.type='lowpass';A.tone.frequency.value=18000;A.tone.Q.value=.5;
     A.dry=ctx.createGain();A.wet=ctx.createGain();A.conv=ctx.createConvolver();A.conv.buffer=impulse(ctx,2.8);
     A.comp=ctx.createDynamicsCompressor();A.comp.threshold.value=-14;A.comp.ratio.value=4;A.comp.attack.value=.005;A.comp.release.value=.2;
     A.master=ctx.createGain();A.an=ctx.createAnalyser();A.an.fftSize=1024;
-    A.bus.connect(A.tone);A.tone.connect(A.dry);A.tone.connect(A.conv);A.conv.connect(A.wet);A.dry.connect(A.comp);A.wet.connect(A.comp);A.comp.connect(A.master);A.master.connect(A.an);A.an.connect(ctx.destination);
+    /* synth voices -> bus -> expr (hand-height volume, synth only) -> tone (tilt filter) */
+    A.bus.connect(A.expr);A.expr.connect(A.tone);A.tone.connect(A.dry);A.tone.connect(A.conv);A.conv.connect(A.wet);A.dry.connect(A.comp);A.wet.connect(A.comp);A.comp.connect(A.master);A.master.connect(A.an);A.an.connect(ctx.destination);
     /* isolated synth limiter */
     A.synthLim=ctx.createDynamicsCompressor();A.synthLim.threshold.value=-4;A.synthLim.ratio.value=8;A.synthLim.attack.value=.005;A.synthLim.release.value=.1;
     /* studio vocal preamp */
@@ -2429,12 +2695,18 @@ function ensureAudio(){
     A.master.connect(A.synthLim);A.synthLim.connect(A.appRec);A.appRec.connect(A.appAn);A.appRec.connect(A.recBus);
     routeLimiter();applyAudio();A.data=new Uint8Array(A.an.fftSize);A.fdata=new Float32Array(1024);
   }
-  if(A.ctx.state==='suspended')A.ctx.resume();
+  /* 'interrupted' is what iOS Safari reports after a call / Siri / lock screen */
+  if(A.ctx.state!=='running'&&A.ctx.state!=='closed'){const p=A.ctx.resume();if(p&&p.catch)p.catch(()=>{})}
 }
+/* Mobile browsers only let audio start inside a user gesture: unlock on the first touch/key anywhere,
+   and again whenever the context was suspended behind our back (tab switch, phone call). */
+['pointerdown','touchend','keydown','click'].forEach(ev=>document.addEventListener(ev,()=>{if(!A.ctx||A.ctx.state!=='running')ensureAudio()},{capture:true,passive:true}));
 
-function updateFilterSweep(tiltFactor) {
+function updateFilterSweep(tiltFactor, height01) {
   if (!A.tone || !A.ctx) return;
-  const baseFreq = Math.min(18000, 18000 * (S.tone || 1));
+  let baseFreq = Math.min(18000, 18000 * (S.tone || 1));
+  /* Options -> Tracking -> right-hand height = Brightness: low hand = dark, high hand = open */
+  if (S.heightMode === 'tone' && height01 != null) baseFreq = Math.max(250, baseFreq * (0.04 + 0.96 * height01 * height01));
   let targetFrequency = baseFreq;
   let targetQ = 0.5;
   if (tiltFactor < 0) {
@@ -2450,17 +2722,22 @@ function updateFilterSweep(tiltFactor) {
   A.tone.Q.setTargetAtTime(targetQ, now, 0.04);
 }
 
+/* hand-height expression volume for the synth only (the master fader stays S.volume, DJ decks untouched) */
 function setVolume(volume01) {
-  if (!A.ctx || !A.master) return;
-  const clamped = Math.max(0, Math.min(1, volume01));
-  A.master.gain.setTargetAtTime(clamped * S.volume * 0.9, A.ctx.currentTime, 0.03);
+  if (!A.ctx || !A.expr) return;
+  const clamped = Math.max(0, Math.min(1, +volume01 || 0));
+  if (A._exprLast === clamped) return;
+  A._exprLast = clamped;
+  A.expr.gain.setTargetAtTime(clamped, A.ctx.currentTime, 0.03);
 }
+/* back to neutral: full expression volume, filter wide open */
+function resetExpression(){if(!A.ctx)return;setVolume(1);updateFilterSweep(0)}
 
 function routeLimiter(){try{A.recBus.disconnect();A.lim.disconnect()}catch(e){}if(S.limiter){A.recBus.connect(A.lim);A.lim.connect(A.recDest)}else A.recBus.connect(A.recDest)}
 function impulse(ctx,sec){const len=Math.floor(ctx.sampleRate*sec);const b=ctx.createBuffer(2,len,ctx.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2)}return b}
 function applyAudio(){if(!A.ctx)return;const t=A.ctx.currentTime;A.master.gain.setTargetAtTime(S.volume*.9,t,.05);A.wet.gain.setTargetAtTime(S.reverb*.9,t,.05);A.dry.gain.setTargetAtTime(1-S.reverb*.35,t,.05);A.appRec.gain.setTargetAtTime(S.appGain,t,.05);A.micGain.gain.setTargetAtTime(S.micGain,t,.05);A.monitor.gain.setTargetAtTime(S.monitor?1:0,t,.05)}
 
-function noteOn(midi, t){
+function noteOn(midi, t, vel){
   const ctx=A.ctx, p=PRESETS[S.preset]||PRESETS.warm;
   const f0 = typeof midi === 'number' && midi > 130 ? midi : 440 * Math.pow(2, ((midi || 60) - 69) / 12);
   const at = Math.max(.002, +S.attack), rl = Math.max(.03, +S.release);
@@ -2498,22 +2775,35 @@ function noteOn(midi, t){
 
   fl.connect(vca);
   vca.connect(A.bus);
-  const pk = .2;
+  /* free the voice's graph as soon as its oscillators have finished */
+  if (nodes[0]) nodes[0].onended = () => { try { vca.disconnect(); fl.disconnect(); } catch (e) {} };
+  const pk = .2 * (vel == null ? 1 : Math.max(.05, Math.min(1.3, vel)));
   vca.gain.linearRampToValueAtTime(pk, t + at);
   vca.gain.setTargetAtTime(pk * p.s, t + at, p.dc / 3);
   let done = false;
   return {
     t0: t,
-    stop(at2, now) {
+    get done() { return done; },
+    /* at2: when; now: cut from the current level (immediate stops); tc: optional damping time constant */
+    stop(at2, now, tc) {
       if (done) return;
       done = true;
       const tt = Math.max(at2, ctx.currentTime);
+      /* not started yet (later note of a strum, look-ahead stroke): cancel it outright. Reading
+         gain.value here would return the param's default of 1 and cause a loud blip at t. */
+      if (tt < t) {
+        vca.gain.cancelScheduledValues(0);
+        vca.gain.setValueAtTime(0, tt);
+        nodes.forEach(n => { try { n.stop(t); } catch (e) {} });
+        return;
+      }
       if (now) {
         vca.gain.cancelScheduledValues(tt);
         vca.gain.setValueAtTime(vca.gain.value, tt);
       }
-      vca.gain.setTargetAtTime(0, Math.max(tt, t), rl / 4);
-      const end = Math.max(tt, t) + rl * 1.8 + .05;
+      const k = tc ? Math.min(tc, rl / 4) : rl / 4;
+      vca.gain.setTargetAtTime(0, Math.max(tt, t), k);
+      const end = Math.max(tt, t) + k * 7.2 + .05;
       nodes.forEach(n => { try { n.stop(end); } catch (e) {} });
     }
   };
@@ -2542,7 +2832,9 @@ const GENJRENG_PATTERNS = {
   reggae: ['-', 'U', '-', 'U', '-', 'U', '-', 'U'],
   fast: ['D', 'U', 'D', 'U', 'D', 'U', 'D', 'U']
 };
-let genjrengSeq = { timer: null, step: 0, chordNotes: null };
+/* sample-accurate look-ahead sequencer (same idea as the arpeggiator): strokes are scheduled on the
+   AudioContext clock, so the groove does not wobble when the main thread is busy with tracking */
+let genjrengSeq = { timer: null, step: 0, chordNotes: null, next: 0 };
 
 function playChuk(t) {
   if (!A.ctx) return;
@@ -2552,46 +2844,50 @@ function playChuk(t) {
   for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.006));
   const src = ctx.createBufferSource(); src.buffer = buf;
   const flt = ctx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = 850; flt.Q.value = 1.8;
-  const g = ctx.createGain(); g.gain.value = 0.5 * S.volume;
+  const g = ctx.createGain(); g.gain.value = 0.5;
   src.connect(flt); flt.connect(g); g.connect(A.bus);
+  src.onended = () => { try { g.disconnect(); } catch (e) {} };
   src.start(t);
 }
 
-function playGenjrengStroke(strokeType, notes) {
+/* one strum stroke at time t: D = low->high, U = high->low on the top strings, X = muted chuk, - = let ring */
+function playGenjrengStroke(strokeType, notes, t, step) {
   if (!A.ctx || !notes || !notes.length) return;
-  const t = A.ctx.currentTime + 0.005;
-  if (strokeType === 'X') {
-    playChuk(t);
-    return;
-  }
+  if (t == null) t = A.ctx.currentTime + 0.005;
   if (strokeType === '-') return;
-  releaseAll();
+  /* re-striking (or palm-muting) damps whatever is still ringing, exactly at the stroke */
+  const damp = strokeType === 'X' ? 0.012 : 0.05;
+  voices.forEach(v => v.stop(t, false, damp));
+  voices = [];
+  if (strokeType === 'X') { playChuk(t); setLive(true); return; }
   let order = [...notes].sort((a, b) => a - b);
   const isUp = strokeType === 'U';
-  if (isUp) order.reverse();
-  const gap = isUp ? 0.018 : 0.026;
-  order.forEach((n, i) => {
-    const v = noteOn(n, t + i * gap);
-    voices.push(v);
-  });
+  if (isUp) { order.reverse(); if (order.length > 3) order = order.slice(0, order.length - 1); }
+  const gap = isUp ? 0.014 : 0.022;
+  const accent = isUp ? 0.72 : (step == null || step % 2 === 0 ? 1 : 0.84);
+  order.forEach((n, i) => voices.push(noteOn(n, t + i * gap, accent * (1 - i * 0.03))));
   setLive(true);
 }
 
+function genjrengPattern() { return GENJRENG_PATTERNS[S.genjreng] || GENJRENG_PATTERNS.pop; }
+function genjrengTick() {
+  const g = genjrengSeq;
+  if (!g.chordNotes || !A.ctx) return;
+  const pat = genjrengPattern(), stepDur = 60 / S.bpm / 2;
+  if (g.next < A.ctx.currentTime - 0.25) g.next = A.ctx.currentTime + 0.01; /* tab was throttled: don't burst */
+  while (g.next < A.ctx.currentTime + 0.1) {
+    playGenjrengStroke(pat[g.step % pat.length], g.chordNotes, g.next, g.step);
+    g.step++; g.next += stepDur;
+  }
+}
 function startGenjrengSeq(notes) {
   stopGenjrengSeq();
-  if (!S.genjrengOn || !notes || !notes.length) return;
+  if (!S.genjrengOn || !notes || !notes.length || !A.ctx) return;
   genjrengSeq.chordNotes = notes;
   genjrengSeq.step = 0;
-  const pat = GENJRENG_PATTERNS[S.genjreng] || GENJRENG_PATTERNS.pop;
-  const intervalMs = Math.round((60000 / S.bpm) / 2);
-  const tick = () => {
-    if (!genjrengSeq.chordNotes) return;
-    const stroke = pat[genjrengSeq.step % pat.length];
-    playGenjrengStroke(stroke, genjrengSeq.chordNotes);
-    genjrengSeq.step++;
-  };
-  tick();
-  genjrengSeq.timer = setInterval(tick, intervalMs);
+  genjrengSeq.next = A.ctx.currentTime + 0.012;
+  genjrengTick();
+  genjrengSeq.timer = setInterval(genjrengTick, 25);
 }
 
 function stopGenjrengSeq() {
@@ -2602,10 +2898,47 @@ function stopGenjrengSeq() {
   genjrengSeq.chordNotes = null;
 }
 
+/* air strum: a stroke played by hand, now. The running pattern re-anchors behind it so they don't clash. */
+function genjrengAirStroke(dir) {
+  if (!A.ctx) return;
+  const notes = genjrengSeq.chordNotes || (voices.length && lastInfo ? lastInfo.notes : null);
+  if (!notes) return;
+  const t = A.ctx.currentTime + 0.005;
+  playGenjrengStroke(dir, notes, t);
+  if (genjrengSeq.timer) {
+    const stepDur = 60 / S.bpm / 2;
+    genjrengSeq.next = t + stepDur;
+    /* continue on the pattern step that follows this kind of stroke */
+    if (dir === 'D' && genjrengSeq.step % 2 === 1) genjrengSeq.step++;
+    else if (dir === 'U' && genjrengSeq.step % 2 === 0) genjrengSeq.step++;
+  }
+}
+let airStrum = { prevY: null, prevT: 0, armed: true, lastT: 0, lastDir: null };
+function trackAirStrum(lm, now) {
+  if (!lm || !lm[0]) { airStrum.prevY = null; airStrum.armed = true; return; }
+  const y = lm[0].y;
+  if (airStrum.prevY == null) { airStrum.prevY = y; airStrum.prevT = now; return; }
+  const dt = Math.max(1, now - airStrum.prevT) / 1000;
+  const vy = (y - airStrum.prevY) / dt; /* frame heights per second, + = moving down */
+  airStrum.prevY = y; airStrum.prevT = now;
+  const FIRE = 2.2, REARM = 0.8;
+  if (Math.abs(vy) < REARM) { airStrum.armed = true; return; }
+  if (Math.abs(vy) < FIRE) return;
+  const dir = vy > 0 ? 'D' : 'U';
+  /* one stroke per swing: fire once, then wait for the hand to slow down or reverse */
+  if (!airStrum.armed && dir === airStrum.lastDir) return;
+  if (now - airStrum.lastT < 90) return;
+  airStrum.armed = false; airStrum.lastDir = dir; airStrum.lastT = now;
+  genjrengAirStroke(dir);
+}
+
 function playNotes(notes){
   ensureAudio();if(!A.ctx||!notes||!notes.length)return;
   if(S.genjrengOn){
+    releaseAll();
     startGenjrengSeq(notes);
+    setLive(true);
+    if(S.playMode==='trigger')ringT=setTimeout(()=>{releaseAll();markActive(null)},S.ring*1000);
     return;
   }
   releaseAll();
@@ -2619,6 +2952,7 @@ function playNotes(notes){
     const tick=()=>{
       if(!arp)return;
       const step=60/S.bpm/2;
+      if(arp.next<A.ctx.currentTime-.25)arp.next=A.ctx.currentTime+.01;
       while(arp.next<A.ctx.currentTime+.12){
         const v=noteOn(arp.seq[arp.i%arp.seq.length],arp.next);
         v.stop(arp.next+step*.92,false);
@@ -2656,12 +2990,48 @@ let activeThumbDown=false;
 
 function slotChord(i){return T.parseChord(S.slots[i])||{root:0,q:'',bass:null}}
 function applyMod(c,mod){return mod==='triad'?c:T.applyMod(c,mod,T.scalePcs(S.key,S.scale))}
-function currentMod(){
-  if(manual.keyMod)return manual.keyMod;
-  if(manual.latch)return manual.latch;
-  if(camOn&&activeQualityIndex)return activeQualityIndex===1?'triad':activeQualityIndex===2?'inversion':activeQualityIndex===3?'seventh':'dominant';
-  return manual.qualityIndex===2?'inversion':manual.qualityIndex===3?'seventh':manual.qualityIndex===4?'dominant':'triad';
+const QMOD=['triad','triad','inversion','seventh','dominant'];
+const isMinorQ=q=>/^m(?!aj)/.test(q||'')||String(q||'').startsWith('dim');
+/* The pads are the single source of harmony: pads, keys 1-7 and the camera all play the chord written
+   on the pad, then shape it. qIdx 1 = as written, 2 = 1st inversion (3rd in the bass), 3 = diatonic 7th,
+   4 = dom7 (major) / dim7 (minor). flip swaps major <-> minor (Maj↔min button, Y key, left-wrist tilt). */
+function resolveChord(slot,qIdx,flip){
+  let c=slotChord(slot);
+  if(flip)c=T.applyMod(c,'flip',T.scalePcs(S.key,S.scale));
+  const minor=isMinorQ(c.q);
+  if(qIdx===2){const ints=T.Q[c.q]||T.Q[''];const b=T.mod12(c.root+(ints[1]!=null?ints[1]:4));c={...c,bass:b===c.root?null:b}}
+  else if(qIdx===3)c=applyMod(c,'seventh');
+  else if(qIdx===4)c={...c,q:minor?'dim7':'7'};
+  return {chord:c,minor};
 }
+/* what the keyboard / mod buttons currently ask for */
+function manualState(){
+  const m=manual.keyMod||manual.latch;
+  let qIdx=manual.qualityIndex||1;
+  if(m==='inversion')qIdx=2;else if(m==='seventh')qIdx=3;else if(m==='dominant')qIdx=4;else if(m==='triad')qIdx=1;
+  const thumb=manual.keyMod==='octave'||manual.latch==='octave'||manual.thumbDown;
+  const flip=(manual.mode==='minor')!==(manual.keyMod==='mode');
+  return {qIdx,thumb,flip};
+}
+function currentMod(){return QMOD[manualState().qIdx]}
+const clampOct=o=>Math.max(-2,Math.min(2,o));
+
+/* held pads / keys / touches: the most recent one sounds; letting go falls back to one still held */
+const heldSlots=[];
+function pressSlot(slot,src){
+  for(let i=heldSlots.length-1;i>=0;i--)if(heldSlots[i].src===src)heldSlots.splice(i,1);
+  heldSlots.push({slot,src});manual.slot=slot;decide();
+}
+function releaseSlot(src){
+  const n=heldSlots.length;
+  for(let i=heldSlots.length-1;i>=0;i--)if(heldSlots[i].src===src)heldSlots.splice(i,1);
+  if(n===heldSlots.length)return;
+  const top=heldSlots[heldSlots.length-1];manual.slot=top?top.slot:null;decide();
+}
+function releaseAllHeld(){heldSlots.length=0;manual.slot=null;manual.keyMod=null;sheetHeld=null;decide();if(curKey!==null&&!camOn){releaseAll();markActive(null);curKey=null}updateMods()}
+let sheetHeld=null;
+/* manual input (pad, key, sheet chord) has priority over the camera while it is held */
+const manualBusy=()=>manual.slot!=null||sheetHeld!=null;
 
 function playChord(c,slot,mod,oct){
   const r=T.voiceChord(c,{register:S.register,oct:oct||0,voicing:S.voicing,voiceLead:S.voiceLead,addBass:S.addBass},prevVoicing);
@@ -2679,44 +3049,39 @@ function playChord(c,slot,mod,oct){
   }
 }
 
-function decide(){
-  if(camOn)return;
-  const slot=manual.slot;
-  if(slot==null){if(curKey!==null){if(S.playMode==='hold'){releaseAll();markActive(null)}curKey=null}return}
-  if(slot===-1){if(curKey!=='mute'){releaseAll();markActive(null);curKey='mute'}return}
-
-  const hasOctMod = manual.keyMod==='octave' || manual.latch==='octave' || manual.thumbDown;
-  const hasModeMod = manual.keyMod==='mode' || manual.latch==='mode';
-  const isMaj = hasModeMod ? (manual.mode === 'minor') : (manual.mode !== 'minor');
-  const oct = Math.max(-2, Math.min(2, manual.oct + (hasOctMod ? -1 : 0)));
-
-  let qIdx = manual.qualityIndex || 1;
-  const activeM = manual.keyMod || manual.latch;
-  if(activeM==='inversion') qIdx = 2;
-  else if(activeM==='seventh') qIdx = 3;
-  else if(activeM==='dominant') qIdx = 4;
-  else if(activeM==='triad') qIdx = 1;
-
-  const roman = ['I','II','III','IV','V','VI','VII'][slot] || 'I';
-  const chName = T.getFullChordName(roman, isMaj, qIdx, currentKeyName());
-  const mod = qIdx === 1 ? 'triad' : qIdx === 2 ? 'inversion' : qIdx === 3 ? 'seventh' : 'dominant';
-  const key = slot + '|' + qIdx + '|' + oct + '|' + isMaj;
-  if(key===curKey)return;
-  curKey=key;
-
-  activeChordNumeral = roman;
-  activeMajorMode = isMaj;
-  activeQualityIndex = qIdx;
-  activeThumbDown = hasOctMod;
-
-  const parsed = T.parseChord(chName) || slotChord(slot);
-  playChord(parsed, slot, mod, oct);
-  setVolume(1);
+/* play pad `slot` shaped by (qIdx, flip, thumb); keeps the display state (active*) in sync */
+function playSlot(slot,qIdx,flip,thumb,oct){
+  const r=resolveChord(slot,qIdx,flip);
+  activeChordNumeral=['I','II','III','IV','V','VI','VII'][slot]||'I';
+  activeQualityIndex=qIdx;activeThumbDown=!!thumb;activeMajorMode=!r.minor;
+  playChord(r.chord,slot,QMOD[qIdx],oct);
 }
 
+function decide(){
+  const slot=manual.slot;
+  if(slot==null){
+    /* release what manual input started; with the camera on, a camera chord is left alone */
+    if(curKey!==null&&(!camOn||String(curKey).startsWith('m|'))){if(S.playMode==='hold'){releaseAll();markActive(null)}curKey=null}
+    return;
+  }
+  if(slot===-1){if(curKey!=='m|mute'){releaseAll();markActive(null);curKey='m|mute'}return}
+  const st=manualState();
+  const oct=clampOct(manual.oct+(st.thumb?-1:0));
+  const key='m|'+slot+'|'+st.qIdx+'|'+oct+'|'+st.flip+'|'+S.slots[slot];
+  if(key===curKey)return;
+  curKey=key;
+  playSlot(slot,st.qIdx,st.flip,st.thumb,oct);
+  setVolume(1);
+  updateMods();
+}
+
+/* after a mod / octave change with nothing held: let the last pad ring once with the new shape */
 function replayLast(){
-  if(!lastInfo||lastInfo.slot==null)return;
-  curKey=null;decide();
+  if(!lastInfo||lastInfo.slot==null||lastInfo.slot<0||camOn)return;
+  const st=manualState();
+  playSlot(lastInfo.slot,st.qIdx,st.flip,st.thumb,clampOct(manual.oct+(st.thumb?-1:0)));
+  setVolume(1);curKey=null;
+  if(S.playMode==='hold'){clearTimeout(ringT);ringT=setTimeout(()=>{if(manual.slot==null&&curKey===null){releaseAll();markActive(null)}},Math.min(S.ring,1.5)*1000)}
 }
 
 /* ---------- colours ---------- */
@@ -2740,13 +3105,26 @@ function buildPads(){
   const m=document.createElement('div');m.className='slot mute';m.dataset.i='-1';
   m.innerHTML=`<div class="sw"><span class="bigname">Mute</span><span class="roman">Stop</span><span class="slot-notes">silence</span></div><div class="slot-meta"><span class="glyph">${glyph([0,0,0,0,0],26,19)}</span><span class="how">Fist</span><span class="key">Spc</span></div>`;
   wrap.appendChild(m);
+  /* every finger / mouse button is its own held "voice"; sliding a finger across pads changes chord */
   wrap.addEventListener('pointerdown',e=>{
     const el=e.target.closest('.slot');if(!el||e.button>0)return;if(editMode&&e.target.closest('.slot-in'))return;
-    ensureAudio();e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}
-    el.classList.add('press');manual.slot=+el.dataset.i;decide();
-    const up=()=>{el.classList.remove('press');if(manual.slot===+el.dataset.i){manual.slot=null;decide()}el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up)};
-    el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+    ensureAudio();e.preventDefault();try{wrap.setPointerCapture(e.pointerId)}catch(_){}
+    const src='p'+e.pointerId;let cur=el;
+    el.classList.add('press');pressSlot(+el.dataset.i,src);
+    const move=ev=>{
+      if(ev.pointerId!==e.pointerId||editMode)return;
+      const hit=document.elementFromPoint(ev.clientX,ev.clientY);const nx=hit&&hit.closest&&hit.closest('#slots .slot');
+      if(!nx||nx===cur)return;
+      cur.classList.remove('press');cur=nx;cur.classList.add('press');pressSlot(+nx.dataset.i,src);
+    };
+    const up=ev=>{
+      if(ev.pointerId!==e.pointerId)return;
+      cur.classList.remove('press');releaseSlot(src);
+      wrap.removeEventListener('pointermove',move);wrap.removeEventListener('pointerup',up);wrap.removeEventListener('pointercancel',up);wrap.removeEventListener('lostpointercapture',up);
+    };
+    wrap.addEventListener('pointermove',move);wrap.addEventListener('pointerup',up);wrap.addEventListener('pointercancel',up);wrap.addEventListener('lostpointercapture',up);
   });
+  wrap.addEventListener('contextmenu',e=>{if(!editMode)e.preventDefault()});
   wrap.addEventListener('input',e=>{
     const inp=e.target.closest('.slot-in');if(!inp)return;const i=+inp.closest('.slot').dataset.i;
     const c=T.parseChord(inp.value);inp.classList.toggle('bad',!c&&inp.value.trim()!=='');
@@ -2755,7 +3133,7 @@ function buildPads(){
   wrap.addEventListener('focusout',e=>{const inp=e.target.closest('.slot-in');if(!inp)return;const i=+inp.closest('.slot').dataset.i;const c=T.parseChord(S.slots[i]);if(c)S.slots[i]=T.chordName(c,flats());inp.classList.remove('bad');updatePads(i);renderSheet()});
   wrap.addEventListener('keydown',e=>{if(e.target.closest('.slot-in')&&e.key==='Enter')e.target.blur()});
 }
-function setEdit(on){editMode=on;document.querySelectorAll('.slot-in').forEach(i=>i.readOnly=!on);$('#editPads').setAttribute('aria-pressed',String(on));$('#editPads').textContent=on?'Done editing':'Edit chords';if(on){const f=$('#slot-0');f.focus();f.select();status('Type any chord name into a pad, like Fm, G7/B or Cmaj9. Press Done editing when finished.')}else status('Pads saved.')}
+function setEdit(on){editMode=on;$('#slots').classList.toggle('editing',on);document.querySelectorAll('.slot-in').forEach(i=>i.readOnly=!on);$('#editPads').setAttribute('aria-pressed',String(on));$('#editPads').textContent=on?'Done editing':'Edit chords';if(on){const f=$('#slot-0');f.focus();f.select();status('Type any chord name into a pad, like Fm, G7/B or Cmaj9. Press Done editing when finished.')}else status('Pads saved.')}
 function updatePads(only){
   const fl=flats();
   document.querySelectorAll('.slot[data-i]').forEach(el=>{
@@ -2765,8 +3143,10 @@ function updatePads(only){
     el.querySelector('.roman').textContent=c?T.romanOf(c,S.key):'?';
     el.querySelector('.slot-notes').textContent=c?(T.Q[c.q]||[]).map(x=>disp(T.names(fl)[T.mod12(c.root+x)])).join(' '):'unknown';
   });
+  updateGestureGuide();
 }
-function markActive(slot){document.querySelectorAll('.slot').forEach(el=>el.classList.toggle('active',slot!=null&&+el.dataset.i===slot))}
+let markCache;
+function markActive(slot){if(slot===markCache)return;markCache=slot;document.querySelectorAll('.slot').forEach(el=>el.classList.toggle('active',slot!=null&&+el.dataset.i===slot))}
 function buildMods(){
   const w=$('#mods');
   w.innerHTML=MODS.map(m=>`<button type="button" class="mod" data-mod="${m.id}" aria-pressed="false"><span class="glyph">${glyph(m.pat,26,19)}</span><span><b>${m.label}</b><small>${m.how}</small></span>${m.key?`<span class="key">${m.key}</span>`:''}</button>`).join('');
@@ -2778,27 +3158,39 @@ function buildMods(){
       manual.thumbDown = !manual.thumbDown;
     } else if(id==='mode'){
       manual.mode = manual.mode === 'minor' ? 'major' : 'minor';
+    } else if(manual.latch===id){
+      /* second click un-latches and goes back to the plain triad */
+      manual.latch=null;manual.qualityIndex=1;
     } else {
       manual.qualityIndex = id==='inversion'?2:id==='seventh'?3:id==='dominant'?4:1;
-      manual.latch = (manual.latch===id) ? null : id;
+      manual.latch = id==='triad' ? null : id;
     }
     updateMods();
-    if(manual.slot==null&&!camOn)replayLast();else decide();
+    if(manual.slot==null&&!camOn)replayLast();else{curKey=camOn&&!manualBusy()?null:curKey;decide()}
   });
 }
+let modsCache='';
 function updateMods(){
+  /* camera driving: show what the hands do; otherwise show what the keys / buttons will play */
+  const camDriving=camOn&&!manualBusy()&&activeChordNumeral!=null;
+  const st=manualState();
+  const q=camDriving?activeQualityIndex:st.qIdx;
+  const thumb=camDriving?activeThumbDown:st.thumb;
+  const flip=camDriving?!activeMajorMode:st.flip;
+  const sig=q+'|'+thumb+'|'+flip+'|'+manual.latch+'|'+activeMajorMode+'|'+activeQualityIndex+'|'+manual.thumbDown+'|'+manual.mode;
+  if(sig===modsCache)return;modsCache=sig;
   document.querySelectorAll('.mod').forEach(b=>{
     const mId=b.dataset.mod;
     let isLit = false;
-    if(mId==='octave') isLit = activeThumbDown || manual.thumbDown;
-    else if(mId==='mode') isLit = !activeMajorMode || manual.mode==='minor';
-    else if(mId==='triad') isLit = activeQualityIndex===1 && !manual.latch;
-    else if(mId==='inversion') isLit = activeQualityIndex===2;
-    else if(mId==='seventh') isLit = activeQualityIndex===3;
-    else if(mId==='dominant') isLit = activeQualityIndex===4;
+    if(mId==='octave') isLit = thumb;
+    else if(mId==='mode') isLit = camDriving ? !activeMajorMode : st.flip;
+    else if(mId==='triad') isLit = q<=1;
+    else if(mId==='inversion') isLit = q===2;
+    else if(mId==='seventh') isLit = q===3;
+    else if(mId==='dominant') isLit = q===4;
     b.classList.toggle('on',!!isLit);
     b.classList.toggle('latched',manual.latch===mId);
-    b.setAttribute('aria-pressed',String(manual.latch===mId));
+    b.setAttribute('aria-pressed',String(manual.latch===mId||(mId==='octave'&&manual.thumbDown)||(mId==='mode'&&manual.mode==='minor')));
   });
   const qualStr = activeMajorMode ? MAJOR_LABELS[activeQualityIndex] : MINOR_LABELS[activeQualityIndex];
   $('#curBg').textContent=qualStr || 'Triad';
@@ -2869,7 +3261,7 @@ function setLive(on){$('#wChord').dataset.live=on?'1':'0';highlightSheet()}
 /* ---------- history ---------- */
 let hist=[];
 function pushHistory(info){hist.unshift({name:T.chordName(info.chord,flats()),slot:info.slot});hist=hist.slice(0,32);renderHistory()}
-function renderHistory(){const h=$('#history');h.innerHTML=hist.length?hist.map(x=>`<span class="hchip" style="--c:${slotColor(x.slot)};--on:${slotOn(x.slot)}">${disp(x.name)}</span>`).join(''):'<span class="hist-empty">Your chords line up here as you play.</span>'}
+function renderHistory(){const h=$('#history');h.innerHTML=hist.length?hist.map(x=>`<button type="button" class="hchip" data-chord="${esc(x.name)}" title="Play ${esc(disp(x.name))} again" style="--c:${slotColor(x.slot)};--on:${slotOn(x.slot)}">${disp(x.name)}</button>`).join(''):'<span class="hist-empty">Your chords line up here as you play.</span>'}
 $('#clearHist').addEventListener('click',()=>{hist=[];renderHistory()});
 
 /* ---------- sheet ---------- */
@@ -2887,13 +3279,22 @@ function renderSheet(){
   highlightSheet();
 }
 function highlightSheet(){const fl=flats();const tg=new Set();if(lastInfo&&voices.length){tg.add(T.chordName(lastInfo.chord,fl));if(lastInfo.base){const b=T.parseChord(lastInfo.base);if(b)tg.add(T.chordName(b,fl))}}document.querySelectorAll('.tok').forEach(t=>t.classList.toggle('on',tg.has(t.dataset.chord)))}
-function playSheetChord(name){const c=T.parseChord(name);if(!c)return;ensureAudio();const fl=flats();const idx=S.slots.findIndex(s=>{const p=T.parseChord(s);return p&&T.chordName(p,fl)===name});curKey='x'+name;playChord(c,idx>=0?idx:null,'triad',manual.oct)}
-$('#sheetView').addEventListener('pointerdown',e=>{
-  const b=e.target.closest('.tok');if(!b)return;e.preventDefault();playSheetChord(b.dataset.chord);
-  const up=()=>{if(S.playMode==='hold'&&curKey==='x'+b.dataset.chord){releaseAll();markActive(null);curKey=null}else if(S.playMode!=='hold')curKey=null;window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up)};
+function playSheetChord(name){const c=T.parseChord(name);if(!c)return;ensureAudio();const fl=flats();const idx=S.slots.findIndex(s=>{const p=T.parseChord(s);return p&&T.chordName(p,fl)===name});curKey='x'+name;playChord(c,idx>=0?idx:null,'triad',manual.oct);setVolume(1);updateMods()}
+/* keyboard activation has no "release": let it ring for the strike-mode ring time instead of hanging */
+function playChordOnce(name){playSheetChord(name);const k='x'+name;if(S.playMode==='hold'){clearTimeout(ringT);ringT=setTimeout(()=>{if(curKey===k&&!sheetHeld){releaseAll();markActive(null);curKey=null}},S.ring*1000)}}
+/* press-and-hold a chord name (sheet or history): sounds while held in hold mode, rings in strike mode */
+function holdChordPointer(e,name){
+  e.preventDefault();sheetHeld=name;playSheetChord(name);
+  const id=e.pointerId;
+  const up=ev=>{if(ev.pointerId!==id)return;sheetHeld=null;
+    if(S.playMode==='hold'&&curKey==='x'+name){releaseAll();markActive(null);curKey=null}else if(S.playMode!=='hold'&&curKey==='x'+name)curKey=null;
+    window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up)};
   window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
-});
-$('#sheetView').addEventListener('keydown',e=>{const b=e.target.closest('.tok');if(!b||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();e.stopPropagation();playSheetChord(b.dataset.chord)});
+}
+$('#sheetView').addEventListener('pointerdown',e=>{const b=e.target.closest('.tok');if(!b||e.button>0)return;holdChordPointer(e,b.dataset.chord)});
+$('#history').addEventListener('pointerdown',e=>{const b=e.target.closest('.hchip');if(!b||e.button>0)return;holdChordPointer(e,b.dataset.chord)});
+$('#history').addEventListener('keydown',e=>{const b=e.target.closest('.hchip');if(!b||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();e.stopPropagation();playChordOnce(b.dataset.chord)});
+$('#sheetView').addEventListener('keydown',e=>{const b=e.target.closest('.tok');if(!b||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();e.stopPropagation();playChordOnce(b.dataset.chord)});
 function toggleSheetEdit(){
   const ta=$('#sheetText'),view=$('#sheetView'),editing=!ta.hidden;
   if(editing){
@@ -2948,7 +3349,7 @@ const pct=v=>Math.round(v*100)+'%';
 const FIELDS={
   key:{label:'Key',type:'select',num:true,options:()=>KEYS.map((k,i)=>[i,KEY_DISP_NAMES[i]||k])},
   burnEnergy:{label:'Sound energy wave in picture',type:'toggle'},
-  leftHandOnly:{label:'Left hand only mode (auto-voicing)',type:'toggle',hint:'Play chords with left hand alone when right hand is lowered.'},
+  leftHandOnly:{label:'Left hand only (ignore the right hand)',type:'toggle',hint:'The left hand plays alone; voicing comes from the Q–Y keys and the buttons under the pads. Without this, a lowered right hand already plays plain triads.'},
   scale:{label:'Scale',type:'select',options:()=>Object.entries(T.SCALES).map(([k,v])=>[k,v.name])},
   slotPreset:{label:'Pad layout',type:'select',options:()=>[['diatonic','Diatonic I to VII'],['pop4','Four-chord pop (I V vi IV first)'],['borrowed','Diatonic + borrowed iv'],['mixo','Diatonic + ♭VII'],['sevenths','All seventh chords'],['custom','Custom (edited)']]},
   names:{label:'Note names',type:'seg',options:[['auto','Auto'],['sharps','Sharps ♯'],['flats','Flats ♭']]},
@@ -2961,7 +3362,7 @@ const FIELDS={
   playMode:{label:'Play mode',type:'seg',options:[['hold','Hold while shown'],['trigger','Strike once']]},
   pattern:{label:'Pattern',type:'select',options:()=>[['block','Block chord'],['strumUp','Strum up'],['strumDown','Strum down'],['arpUp','Arpeggio up'],['arpDown','Arpeggio down'],['arpUpDown','Arpeggio up and down']]},
   strum:{label:'Strum speed',type:'range',min:0,max:150,step:1,fmt:v=>v+' ms per note'},
-  bpm:{label:'Arpeggio tempo',type:'range',min:50,max:220,step:1,fmt:v=>v+' BPM'},
+  bpm:{label:'Tempo (arpeggio and strumming)',type:'range',min:50,max:220,step:1,fmt:v=>v+' BPM'},
   ring:{label:'Ring time in strike mode',type:'range',min:.3,max:5,step:.1,fmt:v=>(+v).toFixed(1)+' s'},
   settle:{label:'Gesture settle time',type:'range',min:0,max:500,step:10,fmt:v=>v+' ms',hint:'How long a finger shape must hold before the chord changes.'},
   register:{label:'Register',type:'seg',options:[['low','Low'],['mid','Middle'],['high','High']]},
@@ -2971,7 +3372,7 @@ const FIELDS={
   assign:{label:'Tell hands apart',type:'seg',options:[['side','By screen side'],['hand','By left or right']]},
   swap:{label:'Swap hands (chords on the right)',type:'toggle'},
   mirror:{label:'Mirror camera',type:'toggle'},
-  heightMode:{label:'Right-hand height controls',type:'seg',options:[['octave','Octave'],['tone','Brightness'],['off','Nothing']]},
+  heightMode:{label:'Right-hand height controls',type:'seg',options:[['volume','Volume'],['tone','Brightness'],['off','Nothing']]},
   conf:{label:'Detection confidence',type:'range',min:.3,max:.9,step:.05,fmt:pct},
   thumb:{label:'Thumb threshold',type:'range',min:.55,max:1.25,step:.01,fmt:v=>(+v).toFixed(2),hint:'Raise it if a tucked thumb reads as raised.'},
   showGuitar:{label:'Guitar diagram',type:'toggle'},
@@ -2984,6 +3385,7 @@ const FIELDS={
   frame:{label:'Frame shape',type:'select',lock:true,options:()=>[['16:9','Wide 16:9 (YouTube)'],['4:3','Camcorder 4:3 (Vintage TV)'],['9:16','Reels / Story / TikTok 9:16'],['1:1','Square Feed 1:1'],['4:5','Portrait Feed 4:5']]},
   theme:{label:'Windows 98 Theme',type:'select',options:()=>[['amber','Golden Amber (Signature)'],['classic','Windows 98 Classic'],['rose','Lilac Rose'],['rainy','Rainy Day'],['desert','Desert Sand'],['matrix','Matrix Green'],['cyber','Cyberpunk']]},
   genjreng:{label:'Strumming Pattern',type:'select',options:()=>[['pop','Pop Classic (D - D U - U D U)'],['straight','Straight 8s (D - D - D - D -)'],['folk','Folk Chuk (D X - U - X D U)'],['reggae','Reggae / Ska (- U - U - U - U)'],['fast','Double Time (D U D U D U D U)']]},
+  airStrum:{label:'Air strum: swing the right hand to strum (Genjreng + camera)',type:'toggle'},
   watermark:{label:'Burn THISNOTAFUCKINMUSIC Camcorder Frame',type:'toggle'},
   res:{label:'Resolution',type:'seg',num:true,lock:true,options:[[480,'480p'],[720,'720p'],[1080,'1080p']]},
   fps:{label:'Frame rate',type:'seg',num:true,lock:true,options:[[24,'24 fps'],[30,'30 fps'],[60,'60 fps']]},
@@ -2991,8 +3393,10 @@ const FIELDS={
   burnChord:{label:'Chord name in picture',type:'toggle'},
   burnHands:{label:'Hand skeleton in picture',type:'toggle'},
   scopeOn:{label:'Waveform in picture',type:'toggle'},
+  burnDJ:{label:'DJ decks in picture (DJ Console mode)',type:'toggle'},
   recMode:{label:'What to record',type:'seg',lock:true,options:[['av','Video + sound'],['audio','Sound only']]},
-  recSource:{label:'Picture to record',type:'seg',lock:true,options:[['canvas','Camera picture only'],['tab','Whole app window, full width']],hint:'Whole app records the entire Win98 window, pads and chord picture included. Your browser asks you to share this tab.'},
+  recSource:{label:'Picture to record',type:'seg',lock:true,options:[['canvas','Camera picture only'],['tab','Whole app window']],hint:'Whole app records the entire Win98 window, pads and chord picture included, in the frame shape you picked. Your browser asks you to share this tab.'},
+  tabFit:{label:'Whole app in the frame',type:'seg',lock:true,options:[['fit','Fit (show everything)'],['fill','Fill (crop the edges)']],hint:'Fit keeps the whole window and pads the rest with a soft blur. Fill zooms in until the frame is full.'},
   showCursor:{label:'Show mouse pointer in app recordings',type:'toggle'},
   hideRecWnd:{label:'Hide the Recorder window while recording the app',type:'toggle',hint:'Stop with Shift+R or the toolbox stop button.'},
   format:{label:'File format',type:'select',lock:true,options:()=>[['auto','Best available']].concat(formatList().map(m=>[m,describeMime(m)]))},
@@ -3009,7 +3413,7 @@ const FIELDS={
   monitor:{label:'Hear my mic (use headphones)',type:'toggle'},
   limiter:{label:'Safety limiter on the recording',type:'toggle',hint:'Stops loud peaks from clipping.'}
 };
-const OPT_TABS=[['Theme',['theme']],['Harmony',['key','scale','slotPreset','names']],['Sound',['preset','volume','tone','attack','release','reverb']],['Strum / Play',['genjreng','playMode','pattern','strum','bpm','ring','settle']],['Voicing',['register','voicing','voiceLead','addBass']],['Video',['filter','fxAmt','frame','watermark','res','fps','osd','burnChord','burnHands','scopeOn']],['Recording',['recMode','recSource','showCursor','hideRecWnd','format','vbr','abr','countdown','useMic','micDevice','micGain','appGain','aec','ns','agc','monitor','limiter']],['Tracking',['assign','swap','mirror','leftHandOnly','conf','thumb']],['Picture',['showGuitar','showUke','showPiano','dotLabels','lefty']]];
+const OPT_TABS=[['Theme',['theme']],['Harmony',['key','scale','slotPreset','names']],['Sound',['preset','volume','tone','attack','release','reverb']],['Strum / Play',['genjreng','airStrum','playMode','pattern','strum','bpm','ring','settle']],['Voicing',['register','voicing','voiceLead','addBass']],['Video',['filter','fxAmt','frame','watermark','res','fps','osd','burnChord','burnHands','scopeOn','burnDJ']],['Recording',['recMode','recSource','tabFit','showCursor','hideRecWnd','format','vbr','abr','countdown','useMic','micDevice','micGain','appGain','aec','ns','agc','monitor','limiter']],['Tracking',['assign','swap','mirror','leftHandOnly','heightMode','conf','thumb']],['Picture',['showGuitar','showUke','showPiano','dotLabels','lefty']]];
 function optHTML(o,sel){return o.map(([v,l])=>`<option value="${esc(v)}"${String(v)===String(sel)?' selected':''}>${esc(l)}</option>`).join('')}
 function fieldHTML(id){
   const f=FIELDS[id],cid='cfg-'+id;let h='';
@@ -3048,7 +3452,7 @@ function setSetting(id,raw){
   if(['volume','reverb','appGain','micGain','monitor'].includes(id))applyAudio();
   if(id==='limiter'&&A.ctx)routeLimiter();
   if(id==='conf'&&tracker)tracker.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:S.conf,minTrackingConfidence:.5});
-  if(id==='heightMode'&&A.ctx&&v!=='tone')A.tone.frequency.setTargetAtTime(18000,A.ctx.currentTime,.1);
+  if(id==='heightMode')resetExpression();
   if(['showGuitar','showUke','showPiano','dotLabels','lefty'].includes(id)&&lastInfo)renderCard(lastInfo,!!lastInfo.preview);
   if(id==='frame'||id==='res')sizeOut();
   if(id==='recMode'){S.format='auto';refreshOptions('format')}
@@ -3085,14 +3489,14 @@ function updateGestureGuide(){
   html+=GESTURES.map((g,i)=>`
     <div class="guide-row">
       <span class="guide-deg">${g.deg}</span>
-      <span class="guide-note">${scale[i]}</span>
+      <span class="guide-note">${esc(disp(S.slots[i]||scale[i]))}</span>
       <span class="guide-gest">${g.gest}</span>
       <span class="guide-desc">${g.desc}</span>
     </div>
   `).join('');
   html+=`
     <div class="guide-tilt">
-      <b>Wrist Tilt:</b> Inward = Major Mode ↔ Outward = Minor Mode
+      <b>Wrist Tilt:</b> Level / inward = the pad chord as written · Outward = major ↔ minor swapped
     </div>
     <div class="guide-sec">Right Hand · Voicing & Expression</div>
     <div class="guide-row"><span class="guide-deg">1☝</span><span class="guide-desc">Triad (Root position)</span></div>
@@ -3100,15 +3504,17 @@ function updateGestureGuide(){
     <div class="guide-row"><span class="guide-deg">3🤟</span><span class="guide-desc">Major / Minor 7th</span></div>
     <div class="guide-row"><span class="guide-deg">4🖖</span><span class="guide-desc">Dominant / Diminished 7th</span></div>
     <div class="guide-row"><span class="guide-deg">👍</span><span class="guide-desc">Thumb Out: Lower Octave (-8ve)</span></div>
+    <div class="guide-row"><span class="guide-deg">✊</span><span class="guide-desc">Fist: silence (no right hand = plain triad)</span></div>
     <div class="guide-row"><span class="guide-deg">↕</span><span class="guide-desc">Height: Volume (Higher = Louder)</span></div>
     <div class="guide-row"><span class="guide-deg">↔</span><span class="guide-desc">Tilt: Filter Sweep (In: Warm, Out: Bright)</span></div>
+    <div class="guide-row"><span class="guide-deg">🎸</span><span class="guide-desc">Genjreng on: swing down / up to strum</span></div>
   `;
   box.innerHTML=html;
 }
 
 function buildHelp(){
   $('#helpBody').innerHTML=`<h3>Left Hand · Chord Selection & Mode</h3>
-  <p>Your left hand determines which chord degree is playing and its major or minor quality:</p>
+  <p>Your left hand picks which pad plays (pads 1–7 hold the chords of the key, or whatever you typed into them) and can swap its major or minor quality:</p>
   <dl class="help-list">
     <dt>1 finger 1️⃣</dt><dd>Scale degree I (Tonic root)</dd>
     <dt>2 fingers 2️⃣</dt><dd>Scale degree II</dd>
@@ -3118,8 +3524,8 @@ function buildHelp(){
     <dt>Index + Pinky 🤘</dt><dd>Scale degree VI</dd>
     <dt>Index + Pinky + Thumb 🤟</dt><dd>Scale degree VII</dd>
     <dt>Fist ✊</dt><dd>Mute / silence</dd>
-    <dt>Tilt Inward</dt><dd><b>Major Mode</b> (I, II, III, IV, V, VI, VII)</dd>
-    <dt>Tilt Outward</dt><dd><b>Minor Mode</b> (i, ii, iii, iv, v, vi, vii)</dd>
+    <dt>Wrist level / inward</dt><dd>The pad chord as written (in C: C, Dm, Em, F, G, Am, B°)</dd>
+    <dt>Tilt outward</dt><dd><b>Major ↔ minor swapped</b> (C → Cm, Dm → D …), same as the Maj ↔ min button</dd>
   </dl>
   <h3>Right Hand · Expression, Voicing & Filter</h3>
   <p>Your right hand shapes how the chord sounds in real time:</p>
@@ -3129,11 +3535,14 @@ function buildHelp(){
     <dt>3 fingers</dt><dd>Major 7th (in Major) or Minor 7th (in Minor)</dd>
     <dt>4 fingers</dt><dd>Dominant 7th (in Major) or Diminished 7th (in Minor)</dd>
     <dt>Thumb Out 👍</dt><dd>Drops octave down (-8ve for warm bass)</dd>
-    <dt>Height (Y axis)</dt><dd>Continuous Volume: Higher = Louder, Lower = Softer</dd>
+    <dt>Fist ✊ / no right hand</dt><dd>Fist = silence. Right hand out of view = plain triad (or what Q–Y and the buttons under the pads say)</dd>
+    <dt>Height (Y axis)</dt><dd>Continuous Volume: Higher = Louder, Lower = Softer (Options → Tracking can switch it to brightness)</dd>
+    <dt>Swing down / up</dt><dd>With Mode Genjreng on: strums a down or up stroke; the pattern carries on after it</dd>
     <dt>Tilt (X axis)</dt><dd>Continuous Filter Sweep: Inward = Warm acoustic cut, Outward = Bright EDM resonance</dd>
   </dl>
   <h3>Keyboard Fallback</h3>
-  <p><kbd>1</kbd>–<kbd>7</kbd> Scale degrees · <kbd>Q</kbd> Triad · <kbd>W</kbd> 1st Inv · <kbd>E</kbd> 7th · <kbd>R</kbd> Dom7 · <kbd>T</kbd> -8ve Bass · <kbd>Y</kbd> Maj ↔ min · <kbd>Space</kbd> Mute · <kbd>Z</kbd> / <kbd>X</kbd> Octave shift · <kbd>Shift</kbd>+<kbd>R</kbd> Record · <kbd>Shift</kbd>+<kbd>S</kbd> Snapshot · <kbd>Shift</kbd>+<kbd>C</kbd> Camera</p>
+  <p><kbd>1</kbd>–<kbd>7</kbd> Scale degrees · <kbd>Q</kbd> Triad · <kbd>W</kbd> 1st Inv · <kbd>E</kbd> 7th · <kbd>R</kbd> Dom7 · <kbd>T</kbd> -8ve Bass · <kbd>Y</kbd> Maj ↔ min · <kbd>Space</kbd> Mute · <kbd>Z</kbd> / <kbd>X</kbd> Octave shift (camera too) · <kbd>Shift</kbd>+<kbd>R</kbd> Record · <kbd>Shift</kbd>+<kbd>S</kbd> Snapshot · <kbd>Shift</kbd>+<kbd>C</kbd> Camera</p>
+  <p>Pads work with touch: hold to sound, slide a finger across pads to change chord, use several fingers at once. Tap a chord in the sheet or in the Played row to hear it again.</p>
   <h3>Credits &amp; Acknowledgments</h3>
   <p>• <b>Creator / Developer:</b> alchemist4real</p>
   <p>• <b>OG Synth Wave:</b> Eric Wei's open-source <b>Gesture Synth</b> (https://github.com/ericwei97-cloud/gesture-synth)</p>
@@ -3211,8 +3620,15 @@ function showMenu(i,focusFirst){
   closeMenu();openMenu=i;const host=document.querySelector(`[data-menu="${i}"]`);host.setAttribute('aria-expanded','true');
   const m=document.createElement('div');m.className='menu';m.setAttribute('role','menu');
   m.innerHTML=MENU[i][1].map((it,j)=>it==='-'?'<hr>':`<button type="button" role="${it.chk?(it.radio?'menuitemradio':'menuitemcheckbox'):'menuitem'}" data-mi="${i}.${j}"${it.radio?' data-radio':''}${it.chk?` aria-checked="${!!it.chk()}"`:''}${it.dis&&it.dis()?' disabled':''}><span>${it.l()}</span>${it.k?`<span class="k">${it.k}</span>`:''}</button>`).join('');
+  // Keep the drop-down on screen: measure it off-flow first (so it never widens a phone's layout
+  // viewport), slide it left if it would run off the right edge (never past the left edge), and cap
+  // its height to the space below the menu bar so long menus scroll on short screens.
+  m.style.cssText='position:fixed;left:0;top:0;visibility:hidden';
   host.parentElement.appendChild(m);
-  const r=m.getBoundingClientRect();if(r.right>window.innerWidth-8){m.style.left='auto';m.style.right='0'}
+  {const vw=document.documentElement.clientWidth||window.innerWidth,vh=window.innerHeight,mw=m.offsetWidth,pl=host.parentElement.getBoundingClientRect().left;
+   m.style.cssText='';
+   if(pl+mw>vw-4)m.style.left=Math.round(Math.max(4-pl,vw-4-mw-pl))+'px';
+   m.style.maxHeight=Math.max(120,Math.round(vh-m.getBoundingClientRect().top-6))+'px'}
   if(focusFirst!==false)(m.querySelector('button:not(:disabled)')).focus();
 }
 function closeMenu(){document.querySelectorAll('.menu').forEach(m=>m.remove());document.querySelectorAll('[data-menu]').forEach(b=>b.setAttribute('aria-expanded','false'));openMenu=null}
@@ -3274,12 +3690,20 @@ function buildTools(){
   $('#tools').addEventListener('click',e=>{const b=e.target.closest('[data-tool]');if(!b)return;ensureAudio();TOOLS[+b.dataset.tool][2]();updateTools()});
 }
 function updateTools(){document.querySelectorAll('[data-tool]').forEach(b=>{const t=TOOLS[+b.dataset.tool];b.setAttribute('aria-pressed',String(!!t[3]()));b.classList.toggle('recording',t[0]==='rec'&&REC.state==='rec')})}
-function shiftOct(d){manual.oct=Math.max(-2,Math.min(2,manual.oct+d));updateCur();status('Octave '+(manual.oct>0?'+':'')+manual.oct);if(manual.slot==null&&!camOn&&lastInfo&&voices.length&&lastInfo.slot!=null){const s=lastInfo.slot,mod=currentMod();curKey=s+'|'+mod+'|'+manual.oct;playChord(applyMod(slotChord(s),mod),s,mod,manual.oct)}else{curKey=null;decide()}}
+function shiftOct(d){
+  manual.oct=clampOct(manual.oct+d);updateCur();status('Octave '+(manual.oct>0?'+':'')+manual.oct);
+  if(manual.slot!=null)decide();                                   /* re-voice the held pad */
+  else if(camOn){if(!String(curKey).startsWith('m|')&&!sheetHeld)curKey=null} /* camera re-voices on its next frame */
+  else if(lastInfo&&voices.length&&lastInfo.slot!=null)replayLast();
+}
 
 /* ---------- keyboard ---------- */
 const KMOD={q:'triad',w:'inversion',e:'seventh',r:'dominant',t:'octave',y:'mode'};
+function padDigit(e){const m=/^(?:Digit|Numpad)([1-7])$/.exec(e.code||'');if(m)return +m[1];return /^[1-7]$/.test(e.key)&&!e.code?+e.key:0}
 document.addEventListener('keydown',e=>{
-  if (S.mode === 'DJ') {
+  /* typing in the crate search or any text field must not fire deck shortcuts */
+  const djTyping = !!e.target?.closest?.('input:not([type=range]):not([type=checkbox]):not([type=radio]),textarea,select,[contenteditable]');
+  if (S.mode === 'DJ' && !djTyping && !e.ctrlKey && !e.metaKey && !e.altKey) {
     const djK = e.key.toLowerCase();
     if (djK === '[' || djK === 'q') {
       e.preventDefault();
@@ -3388,6 +3812,12 @@ document.addEventListener('keydown',e=>{
       }
       return;
     }
+    /* 3 / 4: beat-sync deck A to B, deck B to A */
+    if ((djK === '3' || djK === '4') && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      if (!e.repeat) syncDeck(djK === '3' ? 'A' : 'B');
+      return;
+    }
   }
   if(e.key==='F2'){
     e.preventDefault();
@@ -3401,8 +3831,12 @@ document.addEventListener('keydown',e=>{
   if([...document.querySelectorAll('.modal')].some(x=>!x.hidden)||openMenu!==null)return;
   const k=e.key.toLowerCase();
   if(e.shiftKey){if(k==='r'){e.preventDefault();ensureAudio();REC.state==='idle'?recStart():recStop();return}if(k==='s'){e.preventDefault();snapshot();return}if(k==='c'){e.preventDefault();camOn?stopCamera():startCamera();return}}
-  if(/^[1-7]$/.test(k)){e.preventDefault();if(e.repeat)return;ensureAudio();manual.slot=+k-1;decide();return}
-  if(k===' '){e.preventDefault();if(e.repeat)return;manual.slot=-1;decide();return}
+  /* DJ mode: the guitar's play keys (digits, space, chord modifiers, octave) stay silent */
+  if(S.mode==='DJ')return;
+  /* digits by physical key (e.code) so Shift / AZERTY layouts can't leave a chord stuck on keyup */
+  const dg=padDigit(e);
+  if(dg){e.preventDefault();if(e.repeat)return;ensureAudio();pressSlot(dg-1,'k'+dg);return}
+  if(k===' '){e.preventDefault();if(e.repeat)return;pressSlot(-1,'kspace');return}
   if(KMOD[k]){if(e.repeat)return;manual.keyMod=KMOD[k];updateMods();if(manual.slot==null&&!camOn)replayLast();else decide();return}
   if(k==='z'||k==='x'){if(!e.repeat)shiftOct(k==='x'?1:-1)}
 });
@@ -3437,11 +3871,15 @@ document.addEventListener('keyup',e=>{
     if (k === '7') { stopPadKeyHold('boom'); const b = $('#btnFxBoom'); if (b) { b.classList.remove('active'); b.classList.remove('rolling'); b.classList.remove('roll-active'); } }
     if (k === '8') { stopPadKeyHold('fresh'); const b = $('#btnFxFresh'); if (b) { b.classList.remove('active'); b.classList.remove('rolling'); b.classList.remove('roll-active'); } }
   }
-  if(/^[1-7]$/.test(k)&&manual.slot===+k-1){manual.slot=null;decide()}
-  if(k===' '&&manual.slot===-1){manual.slot=null;decide()}
+  const dg=padDigit(e);if(dg)releaseSlot('k'+dg);
+  if(k===' ')releaseSlot('kspace');
   if(KMOD[k]&&manual.keyMod===KMOD[k]){manual.keyMod=null;updateMods();if(manual.slot==null&&!camOn)replayLast();else decide()}
 });
-window.addEventListener('blur',()=>{manual.slot=null;manual.keyMod=null;decide();updateMods();if(typeof stopAllSamplerRolls==='function')stopAllSamplerRolls();});
+window.addEventListener('blur',()=>{releaseAllHeld();if(typeof stopAllSamplerRolls==='function')stopAllSamplerRolls();});
+/* read-only probe for the test suites (no behaviour) */
+try{Object.defineProperty(window,'__synth',{configurable:true,value:{get voices(){return voices.length},get curKey(){return curKey},get lastInfo(){return lastInfo},get seq(){return genjrengSeq},get held(){return heldSlots.slice()},get manual(){return manual},get A(){return A}}})}catch(_){}
+/* phone locked / app switched: nothing may keep sounding, and the tracker's rAF loop stops anyway */
+document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAllHeld();if(camOn&&curKey!==null){releaseAll();markActive(null);curKey=null}}});
 
 /* ---------- picture pipeline (WebGL filters) ---------- */
 const out=$('#out'),octx=out.getContext('2d');
@@ -3536,14 +3974,14 @@ function initGL(){
 initGL();
 let crop={sx:1,sy:1,ox:0,oy:0};
 function computeCrop(sw,sh){const ao=out.width/out.height,as=sw/sh;if(as>ao){const s=ao/as;crop={sx:s,sy:1,ox:(1-s)/2,oy:0}}else{const s=as/ao;crop={sx:1,sy:s,ox:0,oy:(1-s)/2}}}
-function sizeOut(){const [w,h]=RES[S.frame][S.res]||[1280,720];out.width=w;out.height=h;glc.width=w;glc.height=h;if(gl)gl.viewport(0,0,w,h);idle.width=S.frame==='16:9'?640:480;idle.height=360;out.style.setProperty('--ar',(w/h).toFixed(4))}
+function sizeOut(){const [w,h]=RES[S.frame][S.res]||[1280,720];out.width=w;out.height=h;glc.width=w;glc.height=h;if(gl)gl.viewport(0,0,w,h);{const ar=w/h;if(ar>=1){idle.height=360;idle.width=Math.round(360*ar/2)*2}else{idle.width=360;idle.height=Math.round(360/ar/2)*2}}out.style.setProperty('--ar',(w/h).toFixed(4))}
 const FALLBACK={none:'none',camcorder:'saturate(1.35) contrast(1.05) brightness(1.04)',bnw:'grayscale(1) contrast(1.35) brightness(1.1)',nightshot:'grayscale(1) sepia(1) hue-rotate(75deg) saturate(2.5) brightness(1.25) contrast(1.15)',redshot:'grayscale(1) sepia(1) hue-rotate(320deg) saturate(6) brightness(1.1) contrast(1.25)',digicam:'brightness(1.35) contrast(1.35) saturate(.65) hue-rotate(-12deg)'};
 function drawIdle(t){
   const w=idle.width,h=idle.height,g=ictx;const col=lastInfo?slotHex(lastInfo.slot):cv('--d1');const live=voices.length>0;
   const sky=g.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#04050b');sky.addColorStop(.6,'#151a2b');sky.addColorStop(.605,'#0d0e12');sky.addColorStop(1,'#030304');g.fillStyle=sky;g.fillRect(0,0,w,h);
   const pulse=(live?1:.55)+.08*Math.sin(t/700);const hx=w*.5,hy=h*.6;
-  const rg=g.createRadialGradient(hx,hy,0,hx,hy,w*.5);rg.addColorStop(0,rgba(col,.9*pulse));rg.addColorStop(.18,rgba(col,.35*pulse));rg.addColorStop(1,rgba(col,0));g.fillStyle=rg;g.fillRect(0,0,w,h);
-  g.save();g.globalCompositeOperation='lighter';for(let i=0;i<9;i++){const an=-Math.PI/2+(i-4)*.32+Math.sin(t/2400+i)*.04;g.beginPath();g.moveTo(hx,hy);g.lineTo(hx+Math.cos(an-.025)*w,hy+Math.sin(an-.025)*w);g.lineTo(hx+Math.cos(an+.025)*w,hy+Math.sin(an+.025)*w);g.closePath();g.fillStyle=rgba(col,.05*pulse);g.fill()}g.restore();
+  const L=Math.max(w,h);const rg=g.createRadialGradient(hx,hy,0,hx,hy,L*.5);rg.addColorStop(0,rgba(col,.9*pulse));rg.addColorStop(.18,rgba(col,.35*pulse));rg.addColorStop(1,rgba(col,0));g.fillStyle=rg;g.fillRect(0,0,w,h);
+  g.save();g.globalCompositeOperation='lighter';for(let i=0;i<9;i++){const an=-Math.PI/2+(i-4)*.32+Math.sin(t/2400+i)*.04;g.beginPath();g.moveTo(hx,hy);g.lineTo(hx+Math.cos(an-.025)*L,hy+Math.sin(an-.025)*L);g.lineTo(hx+Math.cos(an+.025)*L,hy+Math.sin(an+.025)*L);g.closePath();g.fillStyle=rgba(col,.05*pulse);g.fill()}g.restore();
   g.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<40;i++){const x=(i*97.3)%w,y=((i*53.7)%(h*.55));if((i+Math.floor(t/600))%7)g.fillRect(x,y,1,1)}
   g.fillStyle='#050506';g.beginPath();g.moveTo(w*.47,h);g.lineTo(w*.49,hy+2);g.lineTo(w*.51,hy+2);g.lineTo(w*.53,h);g.fill();
 }
@@ -4356,7 +4794,9 @@ function getTeleprompterLayout(W, H, u) {
 
   const topW = Math.min(W * 0.58, 540 * u);
   const topX = (W - topW) / 2;
-  const topY = (S.watermark ? 40 : 12) * u;
+  /* portrait frames (9:16, 4:5): the REC/date stamps sit in the corners, so keep the ribbon and advisor clear of them */
+  const osdClear = H > W * 1.05 && S.osd;
+  const topY = (osdClear ? 92 : S.watermark ? 40 : 12) * u;
   const topH = 50 * u;
 
   const clearanceStart = leftX + cardW;
@@ -4384,7 +4824,7 @@ function getTeleprompterLayout(W, H, u) {
     },
     voicingAdvisor: {
       x: clearanceStart + (clearanceWidth - Math.min(clearanceWidth - 24 * u, 380 * u)) / 2,
-      y: H - 44 * u,
+      y: H - (osdClear ? 100 : 44) * u,
       w: Math.min(clearanceWidth - 24 * u, 380 * u),
       h: 22 * u
     },
@@ -5719,7 +6159,8 @@ window.getCalibrationState = getCalibrationState;
 window.resetCalibrationHistory = resetCalibrationHistory;
 
 function renderFrame(now){
-  const W=out.width,H=out.height,u=H/720;
+  /* u = one "720p pixel": scaled by the short side so portrait frames (9:16, 4:5) keep overlays inside the width */
+  const W=out.width,H=out.height,u=Math.min(W,H)/720;
   let src=idle,sw=idle.width,sh=idle.height,mir=false;
   if(camOn&&video.readyState>=2&&video.videoWidth){src=video;sw=video.videoWidth;sh=video.videoHeight;mir=S.mirror}else drawIdle(now);
   computeCrop(sw,sh);
@@ -5751,6 +6192,7 @@ function renderFrame(now){
     drawTurntable('platterA', 'A');
     drawTurntable('platterB', 'B');
     drawStackedWaveforms();
+    if(S.burnDJ)drawDJBurn(W,H,u);
   }
   if(!camOn)drawIdleText(W,H,u);
   if(REC.state==='count')drawCount(W,H,u);
@@ -5794,23 +6236,37 @@ function drawOSD(W,H,u,now){
   }
 }
 function drawChordBurn(W,H,u){
-  if(!activeChordNumeral||!voices.length)return;
-  const chName = T.getFullChordName(activeChordNumeral, activeMajorMode, activeQualityIndex, currentKeyName());
-  const name = disp(chName);
-  const degree = T.NUMERAL_TO_DEGREE[activeChordNumeral.toUpperCase()] || 1;
-  const col = slotHex(degree - 1);
+  if(!lastInfo||lastInfo.preview||!voices.length)return;
+  /* the chord actually sounding (pads can hold any chord, sheet chords have no degree) */
+  const name = disp(T.chordName(lastInfo.chord, flats()));
+  const col = slotHex(lastInfo.slot);
   const fs=Math.round(110*u);octx.font=`700 ${fs}px ${PX()}`;octx.textAlign='center';octx.textBaseline='alphabetic';
   const y=H-(S.osd?110:70)*u;
   octx.lineWidth=10*u;octx.strokeStyle='rgba(0,0,0,.75)';octx.lineJoin='round';octx.strokeText(name,W/2,y);
   octx.fillStyle=col;octx.fillText(name,W/2,y);
   const qualStr = (activeMajorMode ? MAJOR_LABELS[activeQualityIndex] : MINOR_LABELS[activeQualityIndex]) || '';
-  const sub = (activeMajorMode ? activeChordNumeral : activeChordNumeral.toLowerCase()) + '  ·  ' + qualStr + (activeThumbDown ? '  (-8ve)' : '');
+  const sub = lastInfo.slot==null ? 'from the sheet' : T.romanOf(lastInfo.chord, S.key) + '  ·  ' + qualStr + (activeThumbDown ? '  (-8ve)' : '');
   octx.font=`${32*u}px ${LCD()}`;octx.lineWidth=6*u;octx.strokeText(sub,W/2,y+36*u);octx.fillStyle='#F2F2F2';octx.fillText(sub,W/2,y+36*u);
 }
 function drawScope(W,H,u){
   if(!A.ctx||!voices.length)return;A.an.getByteTimeDomainData(A.data);
   const h=70*u,y0=H-h/2-8*u;octx.lineWidth=3*u;octx.strokeStyle=rgba(lastInfo?slotHex(lastInfo.slot):'#ffffff',.85);octx.beginPath();
   const n=A.data.length;for(let i=0;i<n;i++){const x=i/(n-1)*W,y=y0+(A.data[i]-128)/128*h;i?octx.lineTo(x,y):octx.moveTo(x,y)}octx.stroke();
+}
+/* DJ mode: put both platters and the stacked waveforms into the recorded picture, laid out for the frame shape */
+function drawDJBurn(W,H,u){
+  const pa=document.getElementById('platterA'),pb=document.getElementById('platterB'),wv=document.getElementById('stackedWaveforms');
+  const m=16*u,p=Math.round(Math.min(W*.28,H*.24,250*u));const y=H-p-(S.osd?72:m/u)*u;
+  octx.save();
+  const deck=(c,x)=>{if(!c||!c.width||!c.height)return;octx.fillStyle='rgba(0,0,0,.55)';octx.fillRect(x-4*u,y-4*u,p+8*u,p+8*u);octx.drawImage(c,x,y,p,p)};
+  deck(pa,m);deck(pb,W-m-p);
+  if(wv&&wv.width&&wv.height){
+    let ww=W-2*p-4*m,wx=p+2*m,below=ww>=160*u;if(!below){ww=W-2*m;wx=m}
+    const k=Math.min(ww/wv.width,(below?p*.6:90*u)/wv.height);const dw=wv.width*k,wh=wv.height*k;wx+=(ww-dw)/2;ww=dw;
+    const wy=below?y+(p-wh)/2:y-wh-12*u;
+    octx.fillStyle='rgba(0,0,0,.55)';octx.fillRect(wx-3*u,wy-3*u,ww+6*u,wh+6*u);octx.drawImage(wv,wx,wy,ww,wh);
+  }
+  octx.restore();
 }
 function drawIdleText(W,H,u){osdText(camErrShown?'CAMERA BLOCKED · PADS + KEYS 1–7 WORK':'NO CAMERA · PRESS START CAMERA',W/2,H*.2,34*u,'center','#F2F2F2')}
 function drawCount(W,H,u){octx.fillStyle='rgba(0,0,0,.35)';octx.fillRect(0,0,W,H);octx.font=`700 ${260*u}px ${PX()}`;octx.textAlign='center';octx.textBaseline='middle';octx.lineWidth=12*u;octx.strokeStyle='#000';octx.strokeText(String(REC.count),W/2,H/2);octx.fillStyle='#FF2A2A';octx.fillText(String(REC.count),W/2,H/2);octx.textBaseline='alphabetic';osdText(S.recMode==='audio'?'RECORDING SOUND IN…':'RECORDING IN…',W/2,H/2-170*u,40*u,'center')}
@@ -5901,7 +6357,9 @@ async function startCamera(){
   ensureAudio();camMessage('');
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){camMessage('This page can’t reach a camera. Open the thisnotafuckinmusic HTML file in Chrome, Edge or Safari.');return}
   setCamUI('busy');
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30},facingMode:'user'},audio:false})}
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  const hi=S.res>=1080;
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:hi?1920:1280},height:{ideal:hi?1080:720},frameRate:{ideal:Math.max(30,S.fps)},facingMode:'user'},audio:false})}
   catch(err){setCamUI('off');
     if(err&&(err.name==='NotAllowedError'||err.name==='SecurityError'))camMessage(framed?'The camera is blocked inside this preview. Open the thisnotafuckinmusic HTML file in Chrome or Edge to play with your hands. Pads, keys 1–7 and sound recording work here.':'Camera permission is off. Allow the camera for this page in your browser’s site settings, then press Start camera again.');
     else if(err&&err.name==='NotFoundError')camMessage('No camera found. Plug one in, or play with the pads and keys 1–7.');
@@ -5920,7 +6378,13 @@ async function startCamera(){
 }
 function stopCamera(){
   camOn=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.srcObject=null;setCamUI('off');
-  hands.L.stable=hands.R.stable=null;hands.L.cand=hands.R.cand=undefined;hands.L.lm=hands.R.lm=null;decide();updateMods();updateHandStatus();status('Camera off.');
+  hands.L.stable=hands.R.stable=null;hands.L.cand=hands.R.cand=undefined;hands.L.lm=hands.R.lm=null;
+  cachedLeftLandmarks=cachedRightLandmarks=null;hands.L.f=hands.R.f=null;currentLeftTilt=currentRightTilt=0;
+  T.resetChordStabilizer();trackAirStrum(null);
+  /* a camera chord must not keep ringing, and the hand-driven volume / filter go back to neutral */
+  if(curKey!==null&&!String(curKey).startsWith('m|')&&!sheetHeld){releaseAll();markActive(null);curKey=null}
+  activeChordNumeral=null;resetExpression();
+  decide();updateMods();updateHandStatus();status('Camera off.');
 }
 [$('#camBtn'),$('#camCta')].forEach(b=>b.addEventListener('click',()=>camOn?stopCamera():startCamera()));
 async function trackLoop(){if(!camOn||!tracker)return;if(video.readyState>=2&&!busy){busy=true;try{await tracker.send({image:video})}catch(e){}busy=false}requestAnimationFrame(trackLoop)}
@@ -5943,7 +6407,11 @@ function onResults(res){
       conf=h.score!=null?h.score:(h[0]&&h[0].score!=null?h[0].score:0.85);
     }
     if(typeof recordKeyPointConfidence==='function')recordKeyPointConfidence(conf);
-    const sx=S.mirror?1-lms[i][0].x:lms[i][0].x;
+    /* the tracker sees the raw (unmirrored) frame, so physical-left hands sit at x>0.5 and MediaPipe,
+       which assumes a selfie-mirrored image, labels them "Right". Normalise both to the player's view
+       (independent of the Mirror display option) so the thumb rules below always get the right hand. */
+    const sx=1-lms[i][0].x;
+    label=label==='Left'?'Right':'Left';
     list.push({lm:lms[i],label,sx,conf});
   }
 
@@ -5971,6 +6439,9 @@ function onResults(res){
 
   cachedLeftLandmarks=L?L.lm:null;
   cachedRightLandmarks=R?R.lm:null;
+  /* the thumb rules depend on the physical hand; with Swap hands the chord hand is the right one */
+  const lHand=S.swap?'Right':'Left', rHand=S.swap?'Left':'Right';
+  const rightUsed=!!cachedRightLandmarks&&!S.leftHandOnly;
 
   let rawChord=null;
   let rawMode=true;
@@ -5982,14 +6453,14 @@ function onResults(res){
     hands.L.lm=cachedLeftLandmarks;
     hands.L.seen=now;
     hands.L.f=[
-      T.isThumbExtended(cachedLeftLandmarks,"Left"),
+      T.isThumbExtended(cachedLeftLandmarks,lHand,S.thumb),
       T.isFingerExtended(cachedLeftLandmarks,"index"),
       T.isFingerExtended(cachedLeftLandmarks,"middle"),
       T.isFingerExtended(cachedLeftLandmarks,"ring"),
       T.isFingerExtended(cachedLeftLandmarks,"pinky")
     ];
-    currentLeftTilt=T.getHandHorizontalTilt(cachedLeftLandmarks,"Left");
-    rawChord=T.classifyChord(cachedLeftLandmarks,"Left");
+    currentLeftTilt=T.getHandHorizontalTilt(cachedLeftLandmarks,lHand);
+    rawChord=T.classifyChord(cachedLeftLandmarks,lHand,S.thumb);
     rawMode=currentLeftTilt>=0;
   }else if(now-hands.L.seen>300){
     hands.L.lm=null;
@@ -6002,25 +6473,28 @@ function onResults(res){
     hands.R.lm=cachedRightLandmarks;
     hands.R.seen=now;
     hands.R.f=[
-      T.isThumbExtended(cachedRightLandmarks,"Right"),
+      T.isThumbExtended(cachedRightLandmarks,rHand,S.thumb),
       T.isFingerExtended(cachedRightLandmarks,"index"),
       T.isFingerExtended(cachedRightLandmarks,"middle"),
       T.isFingerExtended(cachedRightLandmarks,"ring"),
       T.isFingerExtended(cachedRightLandmarks,"pinky")
     ];
-    rawQualityIndex=T.getRightHandQualityIndex(cachedRightLandmarks);
-    rawThumbDown=T.isThumbExtended(cachedRightLandmarks,"Right");
     currentRightVolume=T.getVolumeFromHeight(cachedRightLandmarks);
-    currentRightTilt=T.getHandHorizontalTilt(cachedRightLandmarks,"Right");
+    currentRightTilt=T.getHandHorizontalTilt(cachedRightLandmarks,rHand);
   }else if(now-hands.R.seen>300){
     hands.R.lm=null;
     hands.R.f=null;
     currentRightTilt=0;
-    currentRightVolume=S.volume;
-    if(S.leftHandOnly){
-      rawQualityIndex=1;
-      rawThumbDown=false;
-    }
+    currentRightVolume=1;
+  }
+  if(rightUsed){
+    rawQualityIndex=T.getRightHandQualityIndex(cachedRightLandmarks);
+    rawThumbDown=hands.R.f[0];
+  }else{
+    /* no right hand (or Left hand only): the keys / mod buttons give the voicing, plain triad by default */
+    const ms=manualState();
+    rawQualityIndex=ms.qIdx;
+    rawThumbDown=ms.thumb;
   }
 
   // 3. COMBINE & STABILIZE
@@ -6029,21 +6503,13 @@ function onResults(res){
     rawChordState={
       chord:rawChord,
       isMajorMode:rawMode,
-      qualityIndex:(cachedRightLandmarks?rawQualityIndex:(S.leftHandOnly?1:0)),
+      qualityIndex:rawQualityIndex,
       thumbDown:rawThumbDown
     };
   }
 
   const stable=T.stabilizeChordState(rawChordState,now,S.settle);
 
-  if(stable){
-    activeChordNumeral=stable.chord;
-    activeMajorMode=stable.isMajorMode;
-    activeQualityIndex=stable.qualityIndex;
-    activeThumbDown=stable.thumbDown;
-  }else{
-    activeChordNumeral=null;
-  }
 
   
   // DJ Mode Gesture Routing (Platter Scratch & Crossfader)
@@ -6106,40 +6572,38 @@ function onResults(res){
     return; // Isolated from Guitar Chord Dispatcher
   }
 
-  // Air Strumming via right-hand vertical wrist velocity
-  if (S.genjrengOn && cachedRightLandmarks && S.airStrum) {
-    const wy = cachedRightLandmarks[0].y;
-    if (typeof window._prevWristY === 'number') {
-      const dy = wy - window._prevWristY;
-      if (dy > 0.09) {
-        playGenjrengStroke('D', voices.length ? lastInfo?.notes : null);
-      } else if (dy < -0.09) {
-        playGenjrengStroke('U', voices.length ? lastInfo?.notes : null);
-      }
-    }
-    window._prevWristY = wy;
-  }
+  // Air Strumming via right-hand vertical wrist velocity (one stroke per swing)
+  if (S.genjrengOn && S.airStrum !== false && rightUsed) trackAirStrum(cachedRightLandmarks, now);
+  else trackAirStrum(null);
 
   // 4. AUDIO ENGINE DISPATCH
-  if(cachedRightLandmarks){
-    updateFilterSweep(currentRightTilt);
+  /* right hand: tilt = filter sweep, height = volume or brightness (Options -> Tracking) */
+  const hMode=S.heightMode==='tone'||S.heightMode==='off'?S.heightMode:'volume';
+  if(rightUsed){
+    updateFilterSweep(currentRightTilt, currentRightVolume);
+    /* while air-strumming the hand swings up and down: don't let that pump the volume */
+    const strumming=S.genjrengOn&&S.airStrum!==false;
+    setVolume(hMode==='volume'&&!strumming?currentRightVolume:1);
+  }else if(hands.R.lm==null||S.leftHandOnly){
+    updateFilterSweep(0);setVolume(1);
   }
 
-  if(activeChordNumeral && activeQualityIndex >= 1){
-    const chName = T.getFullChordName(activeChordNumeral, activeMajorMode, activeQualityIndex, currentKeyName());
-    const degreeIdx = (T.NUMERAL_TO_DEGREE[activeChordNumeral.toUpperCase()] || 1) - 1;
-    const mod = activeQualityIndex === 1 ? 'triad' : activeQualityIndex === 2 ? 'inversion' : activeQualityIndex === 3 ? 'seventh' : 'dominant';
-    const oct = activeThumbDown ? -1 : 0;
-    const key = activeChordNumeral + '|' + activeMajorMode + '|' + activeQualityIndex + '|' + oct;
+  if(manualBusy()){
+    /* a held pad / key / sheet chord wins; the camera picks up again when it is let go */
+  }else if(stable && stable.chord && stable.qualityIndex >= 1){
+    const degreeIdx = (T.NUMERAL_TO_DEGREE[stable.chord.toUpperCase()] || 1) - 1;
+    const flip = (!stable.isMajorMode) !== (manual.mode==='minor');
+    const oct = clampOct(manual.oct + (stable.thumbDown ? -1 : 0));
+    const key = 'c|' + degreeIdx + '|' + flip + '|' + stable.qualityIndex + '|' + oct + '|' + S.slots[degreeIdx];
 
     if (key !== curKey) {
       curKey = key;
-      const parsed = T.parseChord(chName) || slotChord(degreeIdx);
-      playChord(parsed, degreeIdx, mod, oct);
+      playSlot(degreeIdx, stable.qualityIndex, flip, stable.thumbDown, oct);
     }
-    setVolume(cachedRightLandmarks ? currentRightVolume : S.volume);
     markActive(degreeIdx);
   } else {
+    /* no chord shape (hands gone, fist, right hand closed): stop in hold mode, let it ring in strike mode */
+    activeChordNumeral=null;
     if (curKey !== null) {
       if (S.playMode === 'hold') {
         releaseAll();
@@ -6147,8 +6611,7 @@ function onResults(res){
       }
       curKey = null;
     }
-    setVolume(0);
-    markActive(null);
+    if (S.playMode === 'hold') markActive(null);
   }
 
   updateMods();
@@ -6158,9 +6621,16 @@ function onResults(res){
 let hsCache='';
 function updateHandStatus(){
   const l=activeChordNumeral;
-  const lt=l==null?'—':`${l} (${T.getChordName(l,activeMajorMode,currentKeyName())}) [${activeMajorMode?'Major':'Minor'}]`;
+  let lt;
+  if(l!=null&&lastInfo&&!lastInfo.preview)lt=`${l} ${disp(T.chordName(lastInfo.chord,flats()))}`;
+  else if(camOn&&!hands.L.lm)lt='show left hand';
+  else lt='—';
   const qualStr=activeMajorMode?MAJOR_LABELS[activeQualityIndex]:MINOR_LABELS[activeQualityIndex];
-  const rt=activeQualityIndex>=1?`${qualStr||'Voiced'} · Vol: ${Math.round(currentRightVolume*100)}% · Flt: ${currentRightTilt>0?'+':''}${Math.round(currentRightTilt*100)}%${activeThumbDown?' · -8ve':''}`:'—';
+  let rt='—';
+  if(camOn&&hands.R.lm&&!S.leftHandOnly){
+    const hm=S.heightMode==='tone'?'Bright':S.heightMode==='off'?'':'Vol';
+    rt=`${l!=null?(qualStr||'Voiced'):'—'}${hm?` · ${hm} ${Math.round(currentRightVolume*100)}%`:''} · Flt ${currentRightTilt>0?'+':''}${Math.round(currentRightTilt*100)}%${activeThumbDown?' · -8ve':''}`;
+  }else if(l!=null)rt=(qualStr||'Triad')+(activeThumbDown?' · -8ve':'');
   const s=`L: ${lt}  R: ${rt}`;
   if(s!==hsCache){hsCache=s;$('#stHands').textContent=s}
 }
@@ -6168,17 +6638,25 @@ function updateHandStatus(){
 /* ---------- microphone ---------- */
 function micError(e){const msg=(e&&e.name==='NotAllowedError')?(framed?'The microphone is blocked inside this preview. Open the HTML file in Chrome or Edge to record your voice. App sound still records here.':'Microphone permission is off. Allow it in your browser’s site settings.'):(e&&e.name==='NotFoundError')?'No microphone found.':'The microphone didn’t start.';status(msg);$('#dbMic').textContent='OFF'}
 async function micOn(){
+  if(MIC.pending)return MIC.pending;
+  MIC.pending=micOpen();try{return await MIC.pending}finally{MIC.pending=null}
+}
+async function micOpen(){
   ensureAudio();if(!A.ctx)return false;if(MIC.stream)return true;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){micError({name:'NotFoundError'});return false}
   const c={echoCancellation:S.aec,noiseSuppression:S.ns,autoGainControl:S.agc,channelCount:{ideal:2},sampleRate:{ideal:48000}};
   if(S.micDevice)c.deviceId={exact:S.micDevice};
   try{MIC.stream=await navigator.mediaDevices.getUserMedia({audio:c})}
-  catch(e){if(S.micDevice&&e&&e.name==='OverconstrainedError'){S.micDevice='';return micOn()}micError(e);S.useMic=false;syncControls('useMic');updateTools();save();return false}
+  catch(e){if(S.micDevice&&e&&e.name==='OverconstrainedError'){S.micDevice='';return micOpen()}micError(e);S.useMic=false;syncControls('useMic');updateTools();save();return false}
+  /* the box was unticked while the permission prompt was open: release it at once */
+  if(!S.useMic&&REC.state==='idle'){MIC.stream.getTracks().forEach(t=>t.stop());MIC.stream=null;return false}
+  MIC.stream.getAudioTracks().forEach(t=>t.addEventListener('ended',()=>{if(MIC.stream&&MIC.stream.getAudioTracks().every(x=>x.readyState==='ended')){micOff();status('The microphone was disconnected.')}}));
   MIC.src=A.ctx.createMediaStreamSource(MIC.stream);
   MIC.src.connect(A.vocalHPF);A.vocalHPF.connect(A.vocalEQ);A.vocalEQ.connect(A.vocalComp);A.vocalComp.connect(A.micGain);
   A.micGain.connect(A.micAn);A.micGain.connect(A.recBus);A.micGain.connect(A.monitor);A.monitor.connect(A.ctx.destination);
   $('#stMic').textContent='Mic on';status('Microphone on.'+(S.monitor?'':' Wear headphones so the synth stays out of your voice track.'));listMics();updateTools();return true;
 }
-function micOff(){if(MIC.src){try{MIC.src.disconnect()}catch(e){}MIC.src=null}if(MIC.stream){MIC.stream.getTracks().forEach(t=>t.stop());MIC.stream=null}$('#stMic').textContent='Mic off';$('#dbMic').textContent='OFF';updateTools()}
+function micOff(){if(MIC.src){try{MIC.src.disconnect()}catch(e){}MIC.src=null}try{A.micGain&&A.micGain.disconnect()}catch(e){}if(MIC.stream){MIC.stream.getTracks().forEach(t=>t.stop());MIC.stream=null}$('#stMic').textContent='Mic off';$('#dbMic').textContent='OFF';updateTools()}
 async function micRestart(){if(MIC.stream){micOff();await micOn()}}
 async function listMics(){try{const ds=await navigator.mediaDevices.enumerateDevices();MIC.devices=ds.filter(d=>d.kind==='audioinput'&&d.deviceId);refreshOptions('micDevice')}catch(e){}}
 
@@ -6208,52 +6686,135 @@ const REC={state:'idle',rec:null,chunks:[],acc:0,seg:0,count:0,mime:'',bytes:0,e
 let takes=[],selTake=null,takeN=0;
 function formatList(){if(!window.MediaRecorder)return[];return (S.recMode==='audio'?AMIMES:VMIMES).filter(m=>{try{return MediaRecorder.isTypeSupported(m)}catch(e){return false}})}
 function pickMime(){const l=formatList();if(S.format!=='auto'&&l.includes(S.format))return S.format;return l[0]||''}
-function describeMime(m){if(!m)return '';const c=m.toLowerCase();const box=c.includes('mp4')?'MP4':'WebM';let v='';if(c.includes('avc1')||c.includes('h264'))v='H.264';else if(c.includes('vp9'))v='VP9';else if(c.includes('vp8'))v='VP8';let a='';if(c.includes('mp4a'))a='AAC';else if(c.includes('opus'))a='Opus';return [box,[v,a].filter(Boolean).join(' + ')].filter(Boolean).join(' · ')||m}
-const extOf=m=>(m||'').includes('mp4')?'mp4':'webm';
+function describeMime(m){if(!m)return '';const c=m.toLowerCase();const box=c.includes('mp4')?'MP4':c.includes('ogg')?'Ogg':'WebM';let v='';if(c.includes('avc1')||c.includes('h264'))v='H.264';else if(c.includes('vp9'))v='VP9';else if(c.includes('vp8'))v='VP8';else if(c.includes('av1'))v='AV1';let a='';if(c.includes('mp4a'))a='AAC';else if(c.includes('opus'))a='Opus';return [box,[v,a].filter(Boolean).join(' + ')].filter(Boolean).join(' · ')||m}
+const extOf=m=>{m=(m||'').toLowerCase();return m.includes('mp4')?(m.startsWith('audio')?'m4a':'mp4'):m.includes('ogg')?'ogg':'webm'};
+/* Output size of the recording: always the exact frame shape, even pixels. */
+function recSize(){const [w,h]=(RES[S.frame]&&RES[S.frame][S.res])||[1280,720];return [w&~1,h&~1]}
 function updateRecInfo(){
-  const m=pickMime();const [w,h]=RES[S.frame][S.res];
-  if(!m){$('#recInfo').textContent='This browser can’t record. Use Chrome, Edge or Safari.';return}
+  const m=pickMime();const [w,h]=recSize();
+  const fvs=$('#fvShape');if(fvs)fvs.textContent=S.recMode==='audio'?'sound only':`${S.frame} · ${w}×${h}`;
+  if(!m){$('#recInfo').textContent='This browser can’t record. Use Chrome, Edge, Firefox or Safari.';return}
   const perMin=((S.recMode==='av'?S.vbr*1e6:0)+S.abr*1000)/8*60/1e6;
-  $('#recInfo').textContent=(S.recMode==='av'?`${describeMime(m)} · ${S.recSource==='tab'?'whole app at screen size':w+'×'+h} · ${S.fps} fps · ${S.vbr} Mbps · ${S.abr} kbps`:`${describeMime(m)} · sound only · ${S.abr} kbps`)+` · about ${perMin<10?perMin.toFixed(1):Math.round(perMin)} MB a minute`;
+  $('#recInfo').textContent=(S.recMode==='av'?`${describeMime(m)} · ${S.frame} · ${w}×${h}${S.recSource==='tab'?' · whole app, '+(S.tabFit==='fill'?'filled':'fitted'):''} · ${S.fps} fps · ${S.vbr} Mbps · ${S.abr} kbps`:`${describeMime(m)} · sound only · ${S.abr} kbps`)+` · about ${perMin<10?perMin.toFixed(1):Math.round(perMin)} MB a minute`;
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function recStart(){if(S.recSource==='tab'){$('#studioQuickHud').hidden=false;}
+/* Whole-app capture: the shared tab is drawn into a canvas of the chosen frame
+   shape, so a 9:16 take really is 9:16 (fit = letterbox on a blurred backdrop,
+   fill = centre crop). Nothing is ever stretched. */
+function startTabCompositor(disp){
+  const [w,h]=recSize();
+  const cvs=document.createElement('canvas');cvs.width=w;cvs.height=h;const g=cvs.getContext('2d',{alpha:false});
+  const bg=document.createElement('canvas');bg.width=Math.max(2,Math.round(w/24));bg.height=Math.max(2,Math.round(h/24));const bgx=bg.getContext('2d');
+  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.autoplay=true;v.srcObject=disp;
+  const p=v.play();if(p&&p.catch)p.catch(()=>{});
+  g.fillStyle='#000';g.fillRect(0,0,w,h);
+  const fill=S.tabFit==='fill';
+  const draw=()=>{
+    const vw=v.videoWidth,vh=v.videoHeight;if(!vw||!vh||v.readyState<2)return;
+    const sc=fill?Math.max(w/vw,h/vh):Math.min(w/vw,h/vh);const dw=vw*sc,dh=vh*sc,dx=(w-dw)/2,dy=(h-dh)/2;
+    if(!fill&&(dw<w-1||dh<h-1)){
+      const bs=Math.max(bg.width/vw,bg.height/vh);bgx.drawImage(v,(bg.width-vw*bs)/2,(bg.height-vh*bs)/2,vw*bs,vh*bs);
+      g.imageSmoothingEnabled=true;g.drawImage(bg,0,0,w,h);g.fillStyle='rgba(0,0,0,.5)';g.fillRect(0,0,w,h);
+    }
+    g.drawImage(v,dx,dy,dw,dh);
+  };
+  const ms=1000/Math.max(1,S.fps);const timer=setInterval(draw,ms);
+  let rv=0;const rvfc=v.requestVideoFrameCallback?()=>{rv=v.requestVideoFrameCallback(()=>{draw();rvfc()})}:null;if(rvfc)rvfc();
+  const stream=cvs.captureStream(S.fps);
+  return {stream,canvas:cvs,stop(){clearInterval(timer);try{if(rv&&v.cancelVideoFrameCallback)v.cancelVideoFrameCallback(rv)}catch(e){}v.pause();v.srcObject=null;stream.getTracks().forEach(t=>t.stop())}};
+}
+function recCleanup(){
+  if(REC.comp){REC.comp.stop();REC.comp=null}
+  if(REC.vstream){REC.vstream.getTracks().forEach(t=>t.stop());REC.vstream=null}
+  if(REC.disp){REC.disp.getTracks().forEach(t=>t.stop());REC.disp=null}
+  if(REC.hidWnd){REC.hidWnd=false;applyPanels()}
+  const hud=$('#studioQuickHud');if(hud)hud.hidden=true;
+}
+function makeRecorder(stream,mime){
+  const base={audioBitsPerSecond:S.abr*1000};if(S.recMode==='av')base.videoBitsPerSecond=S.vbr*1e6;
+  const tries=[];if(mime)tries.push({...base,mimeType:mime});
+  formatList().filter(m=>m!==mime).forEach(m=>tries.push({...base,mimeType:m}));
+  tries.push(base,{});
+  let err=null;for(const o of tries){try{return new MediaRecorder(stream,o)}catch(e){err=e}}
+  throw err||new Error('MediaRecorder unavailable');
+}
+async function recStart(){
   if(REC.state!=='idle')return;ensureAudio();
-  if(!window.MediaRecorder||!A.ctx){status('This browser can’t record. Use Chrome, Edge or Safari.');return}
+  if(!window.MediaRecorder||!A.ctx){status('This browser can’t record. Use Chrome, Edge, Firefox or Safari.');return}
+  REC.state='arming';updateRecUI();
+  const fail=msg=>{recCleanup();REC.state='idle';REC.count=0;updateRecUI();if(msg)status(msg)};
   const mime=pickMime();let disp=null;
   if(S.recMode==='av'&&S.recSource==='tab'){
-    if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){status('This browser can’t record the app window. Use Chrome or Edge, or switch to Camera picture.');return}
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){fail('This browser can’t record the app window. Use Chrome or Edge, or switch to Camera picture.');return}
     try{disp=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:S.fps,max:S.fps},width:{ideal:3840},height:{ideal:2160},displaySurface:'browser',cursor:S.showCursor?'always':'never'},audio:false,preferCurrentTab:true,selfBrowserSurface:'include',surfaceSwitching:'exclude',monitorTypeSurfaces:'exclude'})}
-    catch(e){status(e&&e.name==='NotAllowedError'?(framed?'Recording the whole app is blocked inside this preview. Open the HTML file in Chrome or Edge, or switch to Camera picture.':'Sharing was cancelled. Pick “This tab” to record the whole app.'):'The app window couldn’t be captured. '+((e&&e.message)||''));return}
+    catch(e){fail(e&&e.name==='NotAllowedError'?(framed?'Recording the whole app is blocked inside this preview. Open the HTML file in Chrome or Edge, or switch to Camera picture.':'Sharing was cancelled. Pick “This tab” to record the whole app.'):'The app window couldn’t be captured. '+((e&&e.message)||''));return}
+    if(REC.state!=='arming'){disp.getTracks().forEach(t=>t.stop());return}
+    REC.disp=disp;
     const vt=disp.getVideoTracks()[0];try{vt.contentHint='motion'}catch(e){}
-    vt.addEventListener('ended',()=>{if(REC.state==='rec'||REC.state==='paused')recStop()});
+    vt.addEventListener('ended',()=>{if(REC.state==='rec'||REC.state==='paused')recStop();else if(REC.state==='count')recStop()});
+    $('#studioQuickHud').hidden=false;
   }
   if(S.useMic&&!MIC.stream)await micOn();
-  if(S.countdown>0){REC.state='count';updateRecUI();for(let n=S.countdown;n>0;n--){REC.count=n;beep(n===1?1320:880);await sleep(1000);if(REC.state!=='count'){if(disp)disp.getTracks().forEach(t=>t.stop());return}}}
-  const tracks=[];REC.src=disp?'app':'cam';
-  if(disp){REC.vstream=disp;tracks.push(...disp.getVideoTracks());if(S.hideRecWnd){$('#wRec').hidden=true;REC.hidWnd=true}}
-  else if(S.recMode==='av'){REC.vstream=out.captureStream(S.fps);tracks.push(...REC.vstream.getVideoTracks())}
+  if(REC.state!=='arming'){recCleanup();return}
+  if(S.countdown>0){REC.state='count';updateRecUI();for(let n=S.countdown;n>0;n--){REC.count=n;beep(n===1?1320:880);await sleep(1000);if(REC.state!=='count'){recCleanup();return}}}
+  const tracks=[];REC.src=disp?'app':'cam';REC.frame=S.frame;
+  if(S.recMode==='av'){
+    if(disp){REC.comp=startTabCompositor(disp);tracks.push(...REC.comp.stream.getVideoTracks());if(S.hideRecWnd){$('#wRec').hidden=true;REC.hidWnd=true}}
+    else{REC.vstream=out.captureStream(S.fps);tracks.push(...REC.vstream.getVideoTracks())}
+  }
   tracks.push(...A.recDest.stream.getAudioTracks());
-  const opts={audioBitsPerSecond:S.abr*1000};if(S.recMode==='av')opts.videoBitsPerSecond=S.vbr*1e6;if(mime)opts.mimeType=mime;
-  let r;try{r=new MediaRecorder(new MediaStream(tracks),opts)}catch(e){try{r=new MediaRecorder(new MediaStream(tracks))}catch(e2){REC.state='idle';updateRecUI();status('Recording couldn’t start: '+e2.message);return}}
+  let r;try{r=makeRecorder(new MediaStream(tracks),mime)}catch(e){fail('Recording couldn’t start: '+((e&&e.message)||e));return}
   REC.chunks=[];REC.bytes=0;REC.mode=S.recMode;
   r.ondataavailable=e=>{if(e.data&&e.data.size){REC.chunks.push(e.data);REC.bytes+=e.data.size}};
   r.onstop=finishTake;r.onerror=e=>status('Recording error: '+((e.error&&e.error.message)||'unknown'));
-  try{r.start(1000)}catch(e){REC.state='idle';if(disp)disp.getTracks().forEach(t=>t.stop());if(REC.hidWnd){REC.hidWnd=false;applyPanels()}updateRecUI();status('Recording couldn’t start: '+e.message);return}
-  REC.rec=r;REC.mime=r.mimeType||mime;REC.acc=0;REC.seg=performance.now();REC.state='rec';beep(1760);
-  status(`Recording ${S.recMode==='av'?(disp?'the whole app':'video'):'sound'}${MIC.stream?' with your mic':''}. Shift+R stops.`);updateRecUI();
+  try{r.start(1000)}catch(e){fail('Recording couldn’t start: '+e.message);return}
+  REC.rec=r;REC.mime=r.mimeType||mime;REC.acc=0;REC.seg=performance.now();REC.state='rec';REC.count=0;beep(1760);
+  status(`Recording ${S.recMode==='av'?(disp?'the whole app':'video')+' · '+S.frame+' '+recSize().join('×'):'sound'}${MIC.stream?' with your mic':''}. Shift+R stops.`);updateRecUI();
 }
-function recPause(){if(!REC.rec)return;if(REC.state==='rec'){REC.rec.pause();REC.acc+=performance.now()-REC.seg;REC.state='paused';status('Paused.')}else if(REC.state==='paused'){REC.rec.resume();REC.seg=performance.now();REC.state='rec';status('Recording.')}updateRecUI()}
-function recStop(){$('#studioQuickHud').hidden=true;
-  if(REC.state==='count'){REC.state='idle';REC.count=0;updateRecUI();status('Recording cancelled.');return}
-  if(!REC.rec)return;if(REC.state==='rec')REC.acc+=performance.now()-REC.seg;REC.state='stopping';try{REC.rec.stop()}catch(e){finishTake()}updateRecUI();
+function recPause(){if(!REC.rec)return;if(REC.state==='rec'){try{REC.rec.pause()}catch(e){return}REC.acc+=performance.now()-REC.seg;REC.state='paused';status('Paused.')}else if(REC.state==='paused'){try{REC.rec.resume()}catch(e){return}REC.seg=performance.now();REC.state='rec';status('Recording.')}updateRecUI()}
+function recStop(){
+  if(REC.state==='count'||REC.state==='arming'){REC.state='idle';REC.count=0;recCleanup();updateRecUI();status('Recording cancelled.');return}
+  if(!REC.rec||REC.state==='stopping')return;if(REC.state==='rec')REC.acc+=performance.now()-REC.seg;REC.state='stopping';try{REC.rec.stop()}catch(e){finishTake()}updateRecUI();
 }
-function finishTake(){
-  const mime=REC.mime||'video/webm';const blob=new Blob(REC.chunks,{type:mime.split(';')[0]});
-  if(REC.vstream){REC.vstream.getTracks().forEach(t=>t.stop());REC.vstream=null}
-  REC.rec=null;REC.state='idle';if(REC.hidWnd){REC.hidWnd=false;applyPanels()}
-  if(blob.size){takeN++;const d=new Date();const nm=`tnafm_${REC.mode==='audio'?'sound':REC.src==='app'?'app':'take'}${String(takeN).padStart(3,'0')}_${d.getFullYear()}${pad2(d.getMonth()+1)}${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}.${extOf(mime)}`;
-    const t={id:Date.now()+''+takeN,name:nm,blob,kind:REC.mode==='audio'?'audio':'video',dur:REC.acc,size:blob.size,mime};
+/* Chrome writes WebM without a Duration, so players can't show length or seek.
+   Insert Info/Duration (ms, TimecodeScale 1e6) into the EBML header. */
+async function fixWebmDuration(blob,ms){
+  try{
+    const head=new Uint8Array(await blob.slice(0,Math.min(blob.size,65536)).arrayBuffer());
+    const vint=i=>{const b=head[i];let len=1,m=0x80;while(len<=8&&!(b&m)){len++;m>>=1}if(len>8)return null;let v=b&(m-1),unk=v===m-1;for(let k=1;k<len;k++){v=v*256+head[i+k];if(head[i+k]!==255)unk=false}return {len,v,unk}};
+    const id=i=>{const b=head[i];const len=b&0x80?1:b&0x40?2:b&0x20?3:b&0x10?4:0;if(!len)return null;let v=0;for(let k=0;k<len;k++)v=v*256+head[i+k];return {len,v}};
+    let i=0;const e1=id(i);if(!e1||e1.v!==0x1A45DFA3)return blob;let sz=vint(i+e1.len);i+=e1.len+sz.len+sz.v;
+    const sg=id(i);if(!sg||sg.v!==0x18538067)return blob;const sgs=vint(i+sg.len);const segSizeAt=i+sg.len;let j=segSizeAt+sgs.len;
+    while(j<head.length-8){const c=id(j);if(!c)return blob;const cs=vint(j+c.len);if(!cs)return blob;
+      if(c.v===0x1549A966){const infoStart=j,bodyStart=j+c.len+cs.len,bodyEnd=bodyStart+cs.v;if(bodyEnd>head.length)return blob;
+        let k=bodyStart;while(k<bodyEnd){const ci=id(k);if(!ci)return blob;const cz=vint(k+ci.len);if(ci.v===0x4489)return blob;k+=ci.len+cz.len+cz.v}
+        const dur=new Uint8Array(11);dur[0]=0x44;dur[1]=0x89;dur[2]=0x88;new DataView(dur.buffer).setFloat64(3,ms);
+        const body=head.slice(bodyStart,bodyEnd);const nsz=body.length+dur.length;
+        const szb=new Uint8Array(8);szb[0]=0x01;let x=nsz;for(let q=7;q>=1;q--){szb[q]=x&255;x=Math.floor(x/256)}
+        const info=new Uint8Array(4+8+nsz);info.set([0x15,0x49,0xA9,0x66]);info.set(szb,4);info.set(body,12);info.set(dur,12+body.length);
+        const delta=info.length-(bodyEnd-infoStart);
+        const pre=head.slice(0,infoStart);
+        if(!sgs.unk){let ns=sgs.v+delta;if(ns>=Math.pow(2,7*sgs.len)-1)return blob;for(let q=sgs.len-1;q>=0;q--){pre[segSizeAt+q]=ns&255;ns=Math.floor(ns/256)}pre[segSizeAt]|=(0x80>>(sgs.len-1))}
+        return new Blob([pre,info,blob.slice(bodyEnd)],{type:blob.type});
+      }
+      if(c.v===0x1F43B675)return blob;j+=c.len+cs.len+(cs.unk?0:cs.v);if(cs.unk)return blob}
+  }catch(e){}
+  return blob;
+}
+function takeName(kind,ext){
+  const d=new Date();const stamp=`${d.getFullYear()}${pad2(d.getMonth()+1)}${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}${pad2(d.getSeconds())}`;
+  const shape=kind==='sound'?'':'_'+(REC.frame||S.frame).replace(':','x');
+  return `tnafm_${kind}${String(takeN).padStart(3,'0')}${shape}_${stamp}.${ext}`;
+}
+async function finishTake(){
+  const mime=REC.mime||(REC.mode==='audio'?'audio/webm':'video/webm');const dur=REC.acc;
+  let blob=new Blob(REC.chunks,{type:mime.split(';')[0]});REC.chunks=[];
+  recCleanup();
+  REC.rec=null;REC.state='idle';
+  if(blob.size){
+    if(/webm/i.test(mime))blob=await fixWebmDuration(blob,dur);
+    takeN++;const nm=takeName(REC.mode==='audio'?'sound':REC.src==='app'?'app':'take',extOf(mime));
+    const t={id:Date.now()+''+takeN,name:nm,blob,kind:REC.mode==='audio'?'audio':'video',dur,size:blob.size,mime,frame:REC.mode==='audio'?null:REC.frame};
     try{t.url=URL.createObjectURL(blob)}catch(e){}
     takes.unshift(t);selTake=t.id;renderTakes();status(`Saved ${nm} to Takes (${fmtSize(blob.size)}). Press Save to computer to keep it.`);$('#docName').textContent='- '+nm}
   else status('Nothing was recorded.');
@@ -6290,8 +6851,9 @@ function updateRecUI(){
   $('#recBtn').disabled=busy;$('#pauseBtn').disabled=!(st==='rec'||st==='paused');$('#stopBtn').disabled=!busy||st==='stopping';
   $('#pauseBtn').textContent=st==='paused'?'▶ Resume':'❚❚ Pause';
   $('#tbRec').innerHTML=busy?'<span class="sq"></span>Stop':'<span class="rdot"></span>Record';
-  $('#lcd').classList.toggle('on',st==='rec');$('#lcdSt').textContent=st==='rec'?'REC':st==='paused'?'PAUSE':st==='count'?'READY':'STBY';
+  $('#lcd').classList.toggle('on',st==='rec');$('#lcdSt').textContent=st==='rec'?'REC':st==='paused'?'PAUSE':st==='count'||st==='arming'?'READY':st==='stopping'?'SAVE':'STBY';
   $('#stRec').classList.toggle('rec',st==='rec');updateTools();
+  const fvb=$('#fvRecBtn');if(fvb){fvb.innerHTML=busy?'<span class="sq"></span>Stop':'<span class="rdot"></span>Rec';fvb.setAttribute('aria-label',busy?'Stop recording':'Record');fvb.disabled=st==='stopping';$('#fvPauseBtn').disabled=!(st==='rec'||st==='paused');$('#fvPauseBtn').textContent=st==='paused'?'▶':'❚❚';$('#fvTime').classList.toggle('on',st==='rec');$('#fvShape').textContent=S.recMode==='audio'?'sound only':S.frame+' · '+recSize().join('×')}
   const djRecBtn = document.getElementById('btnDJRecTape');
   if (djRecBtn) {
     if (st === 'rec' || st === 'count') {
@@ -6307,13 +6869,17 @@ function updateRecUI(){
   }
 }
 let lastClock='';
-function updateRecClock(){const s=(REC.state==='count'?'-0'+REC.count:tc(REC.elapsed()));if(s!==lastClock){lastClock=s;$('#lcdTime').textContent=s.startsWith('-')?'00:00:'+s.slice(1).padStart(2,'0'):s;$('#stRec').textContent='● '+(s.startsWith('-')?'00:00:00':s);const djRecBtn = document.getElementById('btnDJRecTape');if (djRecBtn && (REC.state === 'rec' || REC.state === 'count')){djRecBtn.textContent = '⏹ STOP (' + s + ')';}}}
+function updateRecClock(){const s=(REC.state==='count'?'-0'+REC.count:tc(REC.elapsed()));if(s!==lastClock){lastClock=s;$('#lcdTime').textContent=s.startsWith('-')?'00:00:'+s.slice(1).padStart(2,'0'):s;$('#stRec').textContent='● '+(s.startsWith('-')?'00:00:00':s);const fvt=$('#fvTime');if(fvt)fvt.textContent=$('#lcdTime').textContent;const djRecBtn = document.getElementById('btnDJRecTape');if (djRecBtn && (REC.state === 'rec' || REC.state === 'count')){djRecBtn.textContent = '⏹ STOP (' + s + ')';}}}
 $('#recBtn').addEventListener('click',()=>recStart());$('#pauseBtn').addEventListener('click',recPause);$('#stopBtn').addEventListener('click',recStop);
 $('#tbRec').addEventListener('click',()=>REC.state==='idle'?recStart():recStop());
+$('#fvRecBtn').addEventListener('click',()=>REC.state==='idle'?recStart():recStop());$('#fvPauseBtn').addEventListener('click',recPause);
 $('#snapBtn').addEventListener('click',snapshot);$('#recSetup').addEventListener('click',()=>openOptions('Recording'));
 $('#tbOpts').addEventListener('click',()=>openOptions());$('#helpBtn').addEventListener('click',()=>openDialog('dlgHelp'));
 $('#editPads').addEventListener('click',()=>setEdit(!editMode));
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&REC.state==='rec')status('Recording keeps going, but the picture may freeze while this tab is hidden.')});
+/* release the camera, mic and any shared tab when the page goes away (bfcache / tab close / mobile app switch) */
+window.addEventListener('pagehide',()=>{try{if(REC.rec&&REC.state!=='idle')REC.rec.stop()}catch(e){}recCleanup();micOff();if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;camOn=false}});
+try{Object.assign(window,{setSetting,ensureAudio,startCamera,stopCamera,micOn,micOff,recPause,recSize,fixWebmDuration,playSheetChord,MIC})}catch(_){}
 
 /* ---------- boot ---------- */
 ['key','scale','preset','filter','theme'].forEach(id=>{const el=document.getElementById('tb-'+id);if(el)el.innerHTML=optHTML(FIELDS[id].options(),S[id])});
@@ -6436,10 +7002,13 @@ const outCanvasEl = document.getElementById('out');
 if (outCanvasEl) {
   outCanvasEl.addEventListener('click', e => {
     if (!S.guidedMode || typeof teleprompterLines === 'undefined' || !teleprompterLines.length) return;
-    const rect = outCanvasEl.getBoundingClientRect();
+    const box = outCanvasEl.getBoundingClientRect();
+    /* object-fit:contain (Full Video) letterboxes the picture inside the element: map to the drawn area */
+    const fit = Math.min(box.width / outCanvasEl.width, box.height / outCanvasEl.height);
+    const rect = { left: box.left + (box.width - outCanvasEl.width * fit) / 2, top: box.top + (box.height - outCanvasEl.height * fit) / 2, width: outCanvasEl.width * fit, height: outCanvasEl.height * fit };
     const clickX = (e.clientX - rect.left) / rect.width * outCanvasEl.width;
     const clickY = (e.clientY - rect.top) / rect.height * outCanvasEl.height;
-    const u = outCanvasEl.height / 720;
+    const u = Math.min(outCanvasEl.width, outCanvasEl.height) / 720;
     const layout = (typeof getTeleprompterLayout === 'function') ? getTeleprompterLayout(outCanvasEl.width, outCanvasEl.height, u) : null;
 
     if (layout) {
@@ -6505,11 +7074,21 @@ if (outCanvasEl) {
 // Mode Genjreng Toggle
 const tbGenjreng = $('#tbGenjreng');
 if (tbGenjreng) {
-  tbGenjreng.addEventListener('click', () => {
-    S.genjrengOn = !S.genjrengOn;
+  const syncGenjrengBtn = () => {
     tbGenjreng.textContent = S.genjrengOn ? '🎸 Genjreng: ON' : '🎸 Genjreng: OFF';
-    tbGenjreng.setAttribute('aria-pressed', String(S.genjrengOn));
-    status(S.genjrengOn ? 'Mode Genjreng ON: Automatic acoustic down/up strumming enabled.' : 'Mode Genjreng OFF.');
+    tbGenjreng.setAttribute('aria-pressed', String(!!S.genjrengOn));
+  };
+  syncGenjrengBtn();
+  tbGenjreng.addEventListener('click', () => {
+    ensureAudio();
+    S.genjrengOn = !S.genjrengOn;
+    syncGenjrengBtn();
+    /* switch the sound that is playing right now, not only the next chord */
+    if (voices.length && lastInfo && lastInfo.notes && !lastInfo.preview && A.ctx) {
+      if (S.genjrengOn) startGenjrengSeq(lastInfo.notes);
+      else { stopGenjrengSeq(); playNotes(lastInfo.notes); }
+    } else if (!S.genjrengOn) stopGenjrengSeq();
+    status(S.genjrengOn ? 'Mode Genjreng ON: the held chord strums in the pattern from Options → Strum / Play. With the camera, swing your right hand down or up to strum.' : 'Mode Genjreng OFF.');
     save();
   });
 }
@@ -6607,6 +7186,117 @@ if (tbTheme) {
 var topZ = 100;
 var activeWindow = null;
 
+// ---- Viewport geometry: every floating window is clamped to these bounds ----
+// Bounds = layout viewport (scrollbar excluded) minus safe-area insets (notch, home bar) and a small margin.
+// The top edge sits just under the menu bar so menus stay reachable (capped so a tall, wrapped
+// menu bar on a short phone screen never eats more than a quarter of the height).
+const WM_MARGIN = 4;
+const WM_FLOAT_Z_BASE = 100;
+const WM_FLOAT_Z_MAX = 5000; // floating windows stay below maximised (9000), menus (9500) and dialogs (10000)
+let wmInsetProbe = null;
+function wmSafeInsets() {
+  if (!wmInsetProbe) {
+    wmInsetProbe = document.createElement('div');
+    wmInsetProbe.setAttribute('aria-hidden', 'true');
+    wmInsetProbe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;' +
+      'padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+    document.body.appendChild(wmInsetProbe);
+  }
+  const cs = getComputedStyle(wmInsetProbe);
+  return {
+    top: parseFloat(cs.paddingTop) || 0,
+    right: parseFloat(cs.paddingRight) || 0,
+    bottom: parseFloat(cs.paddingBottom) || 0,
+    left: parseFloat(cs.paddingLeft) || 0
+  };
+}
+function wmBounds() {
+  const de = document.documentElement;
+  const vw = de.clientWidth || window.innerWidth;
+  const vh = Math.min(window.innerHeight || de.clientHeight, de.clientHeight || window.innerHeight);
+  const ins = wmSafeInsets();
+  const left = Math.round(ins.left) + WM_MARGIN;
+  const right = Math.max(left + 1, vw - Math.round(ins.right) - WM_MARGIN);
+  const bottom = Math.max(1, vh - Math.round(ins.bottom) - WM_MARGIN);
+  let top = Math.round(ins.top) + WM_MARGIN;
+  const mb = document.querySelector('.menubar');
+  if (mb && !document.body.classList.contains('full-video-mode')) {
+    const r = mb.getBoundingClientRect();
+    if (r.height) {
+      const docBottom = r.bottom + (window.scrollY || 0);
+      top = Math.max(top, Math.min(Math.round(docBottom) + 2, Math.round(vh * 0.25)));
+    }
+  }
+  top = Math.min(top, bottom - 1);
+  return { left, top, right, bottom, width: right - left, height: bottom - top };
+}
+function wmClamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+// Fit a rect fully inside the bounds: shrink to fit first, then slide back on screen.
+function wmFitRect(l, t, w, h, b, posH) {
+  b = b || wmBounds();
+  const minW = Math.min(260, b.width);
+  const minH = Math.min(120, b.height);
+  w = wmClamp(Number.isFinite(w) ? w : 420, minW, b.width);
+  h = wmClamp(Number.isFinite(h) ? h : 380, minH, b.height);
+  const effH = Number.isFinite(posH) ? Math.min(posH, b.height) : h;
+  l = wmClamp(Number.isFinite(l) ? l : b.left, b.left, b.right - w);
+  t = wmClamp(Number.isFinite(t) ? t : b.top, b.top, b.bottom - effH);
+  return { left: Math.round(l), top: Math.round(t), width: Math.round(w), height: Math.round(h) };
+}
+function wmPersistFloat(w) {
+  if (!w || !w.id) return;
+  S.layout = S.layout || {};
+  S.layout[w.id] = S.layout[w.id] || {};
+  S.layout[w.id].floating = true;
+  S.layout[w.id].left = w.style.left;
+  S.layout[w.id].top = w.style.top;
+  S.layout[w.id].width = w.style.width;
+  if (!w.classList.contains('min')) S.layout[w.id].height = w.style.height;
+}
+// Keep one floating window fully on screen. Returns true if it had to move/shrink.
+function wmClampWindow(w, b) {
+  if (!w || !w.classList.contains('floating') || w.classList.contains('maximized')) return false;
+  b = b || wmBounds();
+  // Hidden (closed) windows are fitted from their saved inline geometry so they reopen on screen.
+  const shown = !w.hidden && !w.closest('[hidden]') && getComputedStyle(w).display !== 'none';
+  const r = shown ? w.getBoundingClientRect() : { left: NaN, top: NaN, width: 0, height: 0 };
+  const curL = parseFloat(w.style.left), curT = parseFloat(w.style.top);
+  const curW = parseFloat(w.style.width) || r.width || 420;
+  const curH = parseFloat(w.style.height) || r.height || 380;
+  const rolled = shown && w.classList.contains('min');
+  const fit = wmFitRect(Number.isFinite(curL) ? curL : r.left, Number.isFinite(curT) ? curT : r.top, curW, curH, b, rolled ? r.height : undefined);
+  const changed = fit.left !== Math.round(curL) || fit.top !== Math.round(curT) || fit.width !== Math.round(curW) || fit.height !== Math.round(curH);
+  if (changed) {
+    w.style.left = fit.left + 'px';
+    w.style.top = fit.top + 'px';
+    w.style.width = fit.width + 'px';
+    w.style.height = fit.height + 'px';
+  }
+  return changed;
+}
+function wmUpdateMetrics(b) {
+  b = b || wmBounds();
+  document.documentElement.style.setProperty('--wm-top', b.top + 'px');
+  return b;
+}
+// Re-fit everything after a resize, rotation, zoom, safe-area or browser-toolbar change.
+function wmReflow(persist) {
+  const b = wmUpdateMetrics();
+  let any = false;
+  document.querySelectorAll('.wnd.floating').forEach(w => {
+    if (wmClampWindow(w, b)) { any = true; if (persist !== false) wmPersistFloat(w); }
+  });
+  if (any && persist !== false) save(true);
+  return any;
+}
+let wmReflowRaf = 0;
+function wmScheduleReflow() {
+  if (wmReflowRaf) return;
+  wmReflowRaf = requestAnimationFrame(() => { wmReflowRaf = 0; wmReflow(); });
+}
+window.wmBounds = wmBounds;
+window.wmReflow = wmReflow;
+
 function updateDockSplitterVisibility() {
   const dockSplitter = document.getElementById('dockSplitter');
   const dock = document.getElementById('dock');
@@ -6627,6 +7317,13 @@ function updateDockSplitterVisibility() {
 function focusWindow(wnd) {
   if (!wnd) return;
   if (wnd.classList.contains('floating')) {
+    if (topZ >= WM_FLOAT_Z_MAX) {
+      // Renumber the stack (keeping its order) so z-index never climbs over menus/dialogs.
+      const stack = Array.from(document.querySelectorAll('.wnd.floating')).filter(w => w !== wnd)
+        .sort((a, b) => (parseInt(a.style.zIndex, 10) || 0) - (parseInt(b.style.zIndex, 10) || 0));
+      topZ = WM_FLOAT_Z_BASE;
+      stack.forEach(w => { w.style.zIndex = ++topZ; });
+    }
     topZ++;
     wnd.style.zIndex = topZ;
   } else {
@@ -6659,42 +7356,43 @@ document.querySelectorAll('.wnd').forEach(wnd => {
 function floatWindow(wnd, customX, customY) {
   if (!wnd) return;
   const wid = wnd.id;
-  const topBar = document.querySelector('.toolbar') || document.querySelector('.titlebar');
-  const minTop = Math.max(28, topBar ? topBar.getBoundingClientRect().bottom + 2 : 44);
+  const b = wmUpdateMetrics();
 
   let defW, defH, defL, defT;
   const prevFloat = (wid && S.layout && S.layout[wid] && S.layout[wid].lastFloat);
+  // Default size: the window's natural size within 300–520 × 220–500, never more than the screen.
+  // On narrow screens (phones) a floating window simply takes the full usable width.
+  const naturalSize = () => {
+    const rect = wnd.getBoundingClientRect();
+    const w = b.width < 560 ? b.width : wmClamp(rect.width || 420, 300, 520);
+    const h = wmClamp(rect.height || 380, 220, 500);
+    return [w, Math.min(h, b.height)];
+  };
 
   if (customX !== undefined || customY !== undefined) {
-    const rect = wnd.getBoundingClientRect();
-    defW = Math.max(300, Math.min(520, rect.width || 420));
-    defH = Math.max(220, Math.min(500, rect.height || 380));
-    defL = (customX !== undefined) ? customX : Math.max(40, (window.innerWidth - defW) / 2);
-    defT = (customY !== undefined) ? customY : Math.max(minTop, (window.innerHeight - defH) / 2);
+    [defW, defH] = naturalSize();
+    defL = (customX !== undefined) ? customX : b.left + (b.width - Math.min(defW, b.width)) / 2;
+    defT = (customY !== undefined) ? customY : b.top + (b.height - Math.min(defH, b.height)) / 2;
   } else if (prevFloat && prevFloat.left && prevFloat.top) {
     defL = parseFloat(prevFloat.left);
     defT = parseFloat(prevFloat.top);
     defW = parseFloat(prevFloat.width) || 420;
     defH = parseFloat(prevFloat.height) || 380;
-    defW = Math.max(260, Math.min(window.innerWidth - 12, defW));
-    defH = Math.max(120, Math.min(window.innerHeight - minTop - 12, defH));
-    defL = Math.max(4, Math.min(window.innerWidth - 80, defL));
-    defT = Math.max(minTop, Math.min(window.innerHeight - 36, defT));
   } else {
-    const rect = wnd.getBoundingClientRect();
-    defW = Math.max(300, Math.min(520, rect.width || 420));
-    defH = Math.max(220, Math.min(500, rect.height || 380));
-    defL = Math.max(40, (window.innerWidth - defW) / 2 + (Math.random() * 30 - 15));
-    defT = Math.max(minTop, (window.innerHeight - defH) / 2 + (Math.random() * 30 - 15));
+    [defW, defH] = naturalSize();
+    const jitter = b.width < 560 ? 0 : (Math.random() * 30 - 15);
+    defL = b.left + (b.width - Math.min(defW, b.width)) / 2 + jitter;
+    defT = b.top + (b.height - Math.min(defH, b.height)) / 2 + jitter;
   }
+  const fit = wmFitRect(defL, defT, defW, defH, b);
 
   wnd.classList.remove('docked', 'maximized');
   wnd.classList.add('floating');
   wnd.style.position = 'fixed';
-  wnd.style.left = Math.round(defL) + 'px';
-  wnd.style.top = Math.round(defT) + 'px';
-  wnd.style.width = Math.round(defW) + 'px';
-  wnd.style.height = Math.round(defH) + 'px';
+  wnd.style.left = fit.left + 'px';
+  wnd.style.top = fit.top + 'px';
+  wnd.style.width = fit.width + 'px';
+  wnd.style.height = fit.height + 'px';
 
   const dockBtn = wnd.querySelector('[data-dock]');
   if (dockBtn) { dockBtn.textContent = '📌'; dockBtn.title = 'Dock window (Attach to sidebar)'; }
@@ -6826,6 +7524,8 @@ function toggleMaximize(wnd, btn) {
       wnd.style.width = wnd._prevStyle.width;
       wnd.style.height = wnd._prevStyle.height;
     }
+    // The screen may have rotated/shrunk while maximised: bring the restored window back on screen.
+    if (wmClampWindow(wnd)) wmPersistFloat(wnd);
     if (targetBtn) { targetBtn.textContent = '□'; targetBtn.title = 'Maximise'; }
   }
 
@@ -6863,19 +7563,8 @@ document.querySelectorAll('[data-min]').forEach(b => {
     b.textContent = isMin ? '□' : '_';
     b.title = isMin ? 'Restore Window Body' : 'Minimise (Roll up)';
     if (!isMin) {
-      if (w.classList.contains('floating')) {
-        const rect = w.getBoundingClientRect();
-        const maxBottom = window.innerHeight - 28;
-        if (rect.bottom > maxBottom) {
-          const shiftUp = rect.bottom - maxBottom;
-          const topBar = document.querySelector('.toolbar') || document.querySelector('.titlebar');
-          const minTop = Math.max(28, topBar ? topBar.getBoundingClientRect().bottom + 2 : 44);
-          const newTop = Math.max(minTop, rect.top - shiftUp);
-          w.style.top = Math.round(newTop) + 'px';
-          if (w.id && S.layout && S.layout[w.id]) {
-            S.layout[w.id].top = w.style.top;
-          }
-        }
+      if (w.classList.contains('floating') && wmClampWindow(w)) {
+        wmPersistFloat(w);
       }
       focusWindow(w);
     }
@@ -6981,21 +7670,21 @@ function cascadeFloatingWindows() {
     status('No floating windows to cascade. Float windows using 🗔 first.');
     return;
   }
-  const topBar = document.querySelector('.toolbar') || document.querySelector('.titlebar');
-  const minTop = Math.max(28, topBar ? topBar.getBoundingClientRect().bottom + 4 : 48);
-  const startL = 40;
-  const step = 28;
-  const defW = Math.min(460, Math.max(300, Math.round(window.innerWidth * 0.48)));
-  const defH = Math.min(360, Math.max(220, Math.round(window.innerHeight * 0.46)));
+  const b = wmUpdateMetrics();
+  const n = floatingWnds.length;
+  // Step shrinks on small screens so every title bar stays visible and tappable.
+  const step = Math.max(12, Math.min(28, Math.floor(Math.min(b.width, b.height) / (n + 6))));
+  const defW = Math.min(b.width - step * (n - 1), Math.min(460, Math.max(300, Math.round(b.width * 0.48))));
+  const defH = Math.min(b.height - step * (n - 1), Math.min(360, Math.max(220, Math.round(b.height * 0.46))));
+  const startL = b.left + Math.min(36, Math.max(0, b.width - defW - step * (n - 1)));
 
   floatingWnds.forEach((w, i) => {
     if (w.classList.contains('maximized')) toggleMaximize(w);
-    const l = Math.min(window.innerWidth - defW - 20, startL + i * step);
-    const t = Math.min(window.innerHeight - defH - 30, minTop + i * step);
-    w.style.left = Math.round(l) + 'px';
-    w.style.top = Math.round(t) + 'px';
-    w.style.width = Math.round(defW) + 'px';
-    w.style.height = Math.round(defH) + 'px';
+    const fit = wmFitRect(startL + i * step, b.top + i * step, defW, defH, b);
+    w.style.left = fit.left + 'px';
+    w.style.top = fit.top + 'px';
+    w.style.width = fit.width + 'px';
+    w.style.height = fit.height + 'px';
     focusWindow(w);
     const wid = w.id;
     if (wid) {
@@ -7020,26 +7709,27 @@ function tileFloatingWindows() {
     status('No floating windows to tile. Float windows using 🗔 first.');
     return;
   }
-  const topBar = document.querySelector('.toolbar') || document.querySelector('.titlebar');
-  const minTop = Math.max(28, topBar ? topBar.getBoundingClientRect().bottom + 4 : 48);
-  const availW = window.innerWidth - 80;
-  const availH = window.innerHeight - minTop - 40;
+  const b = wmUpdateMetrics();
+  const gap = 6;
   const n = floatingWnds.length;
-  const cols = n > 2 ? 2 : n;
+  // Columns that fit at ≥260px each (1 on phones, 2 on tablets/desktop); rows share the height.
+  const maxCols = Math.max(1, Math.floor((b.width + gap) / (260 + gap)));
+  const cols = Math.min(n > 2 ? 2 : n, maxCols);
   const rows = Math.ceil(n / cols);
-  const cellW = Math.max(280, Math.floor(availW / cols));
-  const cellH = Math.max(180, Math.floor(availH / rows));
+  const cellW = Math.floor((b.width - gap * (cols - 1)) / cols);
+  const cellH = Math.max(Math.min(120, b.height), Math.floor((b.height - gap * (rows - 1)) / rows));
+  // If rows can't all fit at the minimum height, overlap them evenly so every title bar is still visible.
+  const rowStep = rows > 1 ? Math.min(cellH + gap, Math.floor((b.height - cellH) / (rows - 1))) : 0;
 
   floatingWnds.forEach((w, i) => {
     if (w.classList.contains('maximized')) toggleMaximize(w);
     const col = i % cols;
     const row = Math.floor(i / cols);
-    const l = 40 + col * (cellW + 8);
-    const t = minTop + row * (cellH + 8);
-    w.style.left = Math.round(l) + 'px';
-    w.style.top = Math.round(t) + 'px';
-    w.style.width = Math.round(cellW) + 'px';
-    w.style.height = Math.round(cellH) + 'px';
+    const fit = wmFitRect(b.left + col * (cellW + gap), b.top + row * rowStep, cellW, cellH, b);
+    w.style.left = fit.left + 'px';
+    w.style.top = fit.top + 'px';
+    w.style.width = fit.width + 'px';
+    w.style.height = fit.height + 'px';
     focusWindow(w);
     const wid = w.id;
     if (wid) {
@@ -7079,10 +7769,28 @@ document.querySelectorAll('.wnd-title').forEach(title => {
     const isAlreadyFloating = wnd.classList.contains('floating');
     hasTorn = isAlreadyFloating;
     const rect = dragInitialRect;
-    const dragStartLeft = isAlreadyFloating ? (parseFloat(wnd.style.left) || rect.left) : rect.left;
-    const dragStartTop = isAlreadyFloating ? (parseFloat(wnd.style.top) || rect.top) : rect.top;
-    const dragStartW = isAlreadyFloating ? (parseFloat(wnd.style.width) || rect.width) : rect.width;
-    const dragStartH = isAlreadyFloating ? (parseFloat(wnd.style.height) || rect.height) : rect.height;
+    let dragStartLeft = isAlreadyFloating ? (parseFloat(wnd.style.left) || rect.left) : rect.left;
+    let dragStartTop = isAlreadyFloating ? (parseFloat(wnd.style.top) || rect.top) : rect.top;
+    let dragStartW = isAlreadyFloating ? (parseFloat(wnd.style.width) || rect.width) : rect.width;
+    let dragStartH = isAlreadyFloating ? (parseFloat(wnd.style.height) || rect.height) : rect.height;
+    let dragBounds = null;
+    // Fingers jitter: need a slightly longer move before a docked window tears off on touch.
+    const tearDist = e.pointerType === 'touch' ? 10 : 4;
+
+    // Double-tap on a title bar maximises/restores (touch has no reliable dblclick).
+    if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+      const now = performance.now();
+      const lt = title._wmLastTap;
+      if (lt && now - lt.t < 320 && Math.hypot(e.clientX - lt.x, e.clientY - lt.y) < 24) {
+        title._wmLastTap = null;
+        title._wmTapMaxAt = now;
+        dragWnd = null;
+        toggleMaximize(wnd, title.querySelector('[data-max]'));
+        e.preventDefault();
+        return;
+      }
+      title._wmLastTap = { t: now, x: e.clientX, y: e.clientY };
+    }
 
     if (isAlreadyFloating) {
       dragWnd.classList.add('dragging');
@@ -7096,9 +7804,20 @@ document.querySelectorAll('.wnd-title').forEach(title => {
       const dx = ev.clientX - dragStartX;
       const dy = ev.clientY - dragStartY;
 
-      if (!hasTorn && Math.hypot(dx, dy) >= 4) {
+      if (!hasTorn && Math.hypot(dx, dy) >= tearDist) {
         hasTorn = true;
+        title._wmLastTap = null;
         if (!dragWnd.classList.contains('floating')) {
+          // A docked window can be taller/wider than the screen: shrink it to fit as it tears off,
+          // keeping the grabbed point of the title bar under the pointer.
+          dragBounds = wmBounds();
+          const fit = wmFitRect(dragStartLeft, dragStartTop, dragStartW, dragStartH, dragBounds);
+          if (fit.width < dragStartW) {
+            const grabX = Math.min(dragStartX - dragStartLeft, fit.width - 40);
+            dragStartLeft = dragStartX - Math.max(20, grabX);
+          }
+          dragStartW = fit.width;
+          dragStartH = fit.height;
           dragWnd.style.left = Math.round(dragStartLeft) + 'px';
           dragWnd.style.top = Math.round(dragStartTop) + 'px';
           dragWnd.style.width = Math.round(dragStartW) + 'px';
@@ -7114,17 +7833,12 @@ document.querySelectorAll('.wnd-title').forEach(title => {
       }
 
       if (hasTorn && dragWnd.classList.contains('floating')) {
-        let newLeft = dragStartLeft + dx;
-        let newTop = dragStartTop + dy;
-
-        const topBar = document.querySelector('.toolbar') || document.querySelector('.titlebar');
-        const minTop = Math.max(28, topBar ? topBar.getBoundingClientRect().bottom + 2 : 44);
-        const maxTop = window.innerHeight - 36;
-        const minLeft = -dragStartW + 80;
-        const maxLeft = window.innerWidth - 80;
-
-        newTop = Math.max(minTop, Math.min(maxTop, newTop));
-        newLeft = Math.max(minLeft, Math.min(maxLeft, newLeft));
+        // Keep the whole window (and so its title bar) on screen while dragging.
+        const b = dragBounds || (dragBounds = wmBounds());
+        const curW = Math.min(dragWnd.offsetWidth || dragStartW, b.width);
+        const curH = Math.min(dragWnd.offsetHeight || dragStartH, b.height);
+        const newLeft = wmClamp(dragStartLeft + dx, b.left, b.right - curW);
+        const newTop = wmClamp(dragStartTop + dy, b.top, b.bottom - curH);
 
         dragWnd.style.left = Math.round(newLeft) + 'px';
         dragWnd.style.top = Math.round(newTop) + 'px';
@@ -7196,9 +7910,7 @@ document.querySelectorAll('.wnd-title').forEach(title => {
       hasTorn = false;
     };
 
-    title.addEventListener('pointermove', onPointerMove);
-    title.addEventListener('pointerup', onPointerUp);
-    title.addEventListener('pointercancel', onPointerUp);
+    // Captured pointer events bubble from the title up to window, so one set of listeners is enough.
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerUp);
@@ -7206,6 +7918,7 @@ document.querySelectorAll('.wnd-title').forEach(title => {
 
   title.addEventListener('dblclick', e => {
     if (e.target.closest('button')) return;
+    if (title._wmTapMaxAt && performance.now() - title._wmTapMaxAt < 700) return; // already handled as a double-tap
     const wnd = title.closest('.wnd');
     const maxBtn = title.querySelector('[data-max]');
     toggleMaximize(wnd, maxBtn);
@@ -7252,6 +7965,7 @@ function initResizeHandle(el) {
     rStartW = isFloatingResize ? (parseFloat(wnd.style.width) || rect.width) : rect.width;
     rStartH = isFloatingResize ? (parseFloat(wnd.style.height) || rect.height) : (wnd.offsetHeight || rect.height);
 
+    let resizeBounds = null;
     const activeCursor = cursorClassMap[resizeDir] || 'resizing-nwse';
     document.body.classList.add(activeCursor);
 
@@ -7270,11 +7984,11 @@ function initResizeHandle(el) {
         return;
       }
 
-      const minW = 260;
-      const minH = 120;
-      const topBar = document.querySelector('.toolbar') || document.querySelector('.titlebar');
-      const minTop = Math.max(28, topBar ? topBar.getBoundingClientRect().bottom + 2 : 44);
-      const maxBottom = window.innerHeight - 28;
+      const b = resizeBounds || (resizeBounds = wmBounds());
+      const minW = Math.min(260, b.width);
+      const minH = Math.min(120, b.height);
+      const minTop = b.top;
+      const maxBottom = b.bottom;
 
       let newL = rStartL;
       let newT = rStartT;
@@ -7282,10 +7996,10 @@ function initResizeHandle(el) {
       let newH = rStartH;
 
       if (resizeDir.includes('e')) {
-        const maxW = Math.max(minW, window.innerWidth - rStartL - 6);
+        const maxW = Math.max(minW, b.right - rStartL);
         newW = Math.max(minW, Math.min(maxW, rStartW + dx));
       } else if (resizeDir.includes('w')) {
-        const minL = 4;
+        const minL = b.left;
         let clampedDx = Math.min(dx, rStartW - minW);
         if (rStartL + clampedDx < minL) {
           clampedDx = minL - rStartL;
@@ -7400,55 +8114,10 @@ if (S.dockWidth) {
   document.documentElement.style.setProperty('--dock-w', S.dockWidth + 'px');
 }
 
-// Keep floating windows clamped within viewport on browser resize or zoom (125%, 150%, 175%)
+// Keep floating windows clamped within viewport on browser resize, zoom (125%, 150%, 175%),
+// phone rotation, iOS toolbar show/hide and safe-area changes.
 window.addEventListener('resize', () => {
-  const topBar = document.querySelector('.toolbar') || document.querySelector('.titlebar');
-  const minTop = Math.max(28, topBar ? topBar.getBoundingClientRect().bottom + 2 : 44);
-  const maxTop = Math.max(minTop, window.innerHeight - 36);
-
-  document.querySelectorAll('.wnd.floating:not(.maximized)').forEach(w => {
-    const curL = parseFloat(w.style.left) || w.getBoundingClientRect().left;
-    const curT = parseFloat(w.style.top) || w.getBoundingClientRect().top;
-    let curW = parseFloat(w.style.width) || w.getBoundingClientRect().width;
-    let curH = parseFloat(w.style.height) || w.getBoundingClientRect().height;
-    let changed = false;
-
-    const maxW = Math.max(260, window.innerWidth - 12);
-    if (curW > maxW) {
-      curW = maxW;
-      w.style.width = Math.round(curW) + 'px';
-      changed = true;
-    }
-
-    const maxH = Math.max(120, window.innerHeight - minTop - 12);
-    if (curH > maxH && !w.classList.contains('min')) {
-      curH = maxH;
-      w.style.height = Math.round(curH) + 'px';
-      changed = true;
-    }
-
-    const maxAllowedLeft = Math.max(4, window.innerWidth - curW - 8);
-    let newL = curL;
-    if (newL > maxAllowedLeft) { newL = maxAllowedLeft; changed = true; }
-    if (newL < 4) { newL = 4; changed = true; }
-
-    let newT = curT;
-    const maxAllowedTop = Math.max(minTop, window.innerHeight - (w.classList.contains('min') ? 36 : Math.min(curH, 80)));
-    if (newT > maxAllowedTop) { newT = maxAllowedTop; changed = true; }
-    if (newT < minTop) { newT = minTop; changed = true; }
-
-    if (changed) {
-      w.style.left = Math.round(newL) + 'px';
-      w.style.top = Math.round(newT) + 'px';
-      if (w.id && S.layout && S.layout[w.id]) {
-        S.layout[w.id].left = w.style.left;
-        S.layout[w.id].top = w.style.top;
-        S.layout[w.id].width = w.style.width;
-        if (!w.classList.contains('min')) S.layout[w.id].height = w.style.height;
-        save(true);
-      }
-    }
-  });
+  wmReflow();
 
   if (S.dockWidth) {
     const maxDockW = Math.min(680, Math.max(280, Math.round(window.innerWidth * 0.65)));
@@ -7458,6 +8127,10 @@ window.addEventListener('resize', () => {
 
   updateDockSplitterVisibility();
 });
+window.addEventListener('orientationchange', () => { wmScheduleReflow(); setTimeout(wmScheduleReflow, 350); });
+if (window.visualViewport) window.visualViewport.addEventListener('resize', wmScheduleReflow);
+window.addEventListener('pageshow', wmScheduleReflow);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(wmScheduleReflow).catch(() => {});
 
 // Retro Window Manager Keyboard Shortcuts: F6 (Cycle), Alt+F4 / Ctrl+F4 (Close), Escape (Close/Cancel)
 window.addEventListener('keydown', e => {
@@ -7486,8 +8159,12 @@ window.addEventListener('keydown', e => {
       closeDialog(openModal);
       return;
     }
-    // 2. If user is inside an input, textarea or contenteditable, don't close the window
-    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable)) {
+    // 2. An open drop-down menu (or focus in the menu bar) owns Escape: it closes the menu, not the window.
+    if (document.querySelector('.menu') || (e.target && e.target.closest && e.target.closest('#menubar'))) {
+      return;
+    }
+    // 3. If user is inside an input, textarea, select or contenteditable, don't close the window
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT' || e.target.isContentEditable)) {
       return;
     }
     // 3. Full-video mode
@@ -7531,9 +8208,16 @@ function renderMapRows() {
   rows.querySelectorAll('input[data-slotidx]').forEach(inp => {
     inp.addEventListener('change', e => {
       const idx = +e.target.dataset.slotidx;
-      S.slots[idx] = e.target.value.trim();
+      /* only real chord names reach the pads (the camera and keys play exactly what is stored) */
+      const c = T.parseChord(e.target.value);
+      if (!c) { e.target.style.color = 'var(--rec)'; e.target.value = S.slots[idx]; status('“' + e.target.value + '” kept: type a chord name like Fm, G7/B or Cmaj9.'); return; }
+      e.target.style.color = '';
+      S.slots[idx] = T.chordName(c, flats());
+      e.target.value = S.slots[idx];
       S.slotPreset = 'custom';
+      syncControls('slotPreset');
       updatePads();
+      renderSheet();
       save();
     });
   });
@@ -7603,6 +8287,8 @@ if (S.layout) {
       if (maxBtn) { maxBtn.textContent = '❐'; maxBtn.title = 'Restore Window'; }
     }
   });
+  // Saved positions may come from a bigger screen or the other orientation: fit them to this one.
+  wmReflow();
 
   const activeId = S.layout.activeWindow;
   const activeEl = activeId ? document.getElementById(activeId) : null;
@@ -7848,7 +8534,7 @@ async function auditionTrack(trackId) {
     if (currentAuditionTrackId !== trackId) return;
     const elapsed = (performance.now() - auditionStartTime) / 1000;
     const progress = Math.min(1.0, elapsed / auditionDuration);
-    const canvas = document.querySelector(`.crate-mini-wave[data-trackid="${trackId}"]`);
+    const canvas = document.querySelector(`.crate-mini-wave[data-trackid="${CSS.escape(String(trackId))}"]`);
     if (canvas) {
       const peaks = miniPeaksCache.get(trackId);
       drawMiniWaveformCanvas(canvas, peaks, null, true, progress);
@@ -8414,7 +9100,26 @@ function initDJAudio() {
   DJ.limiter.attack.value = 0.002;
   DJ.limiter.release.value = 0.05;
 
-  DJ.masterBus.connect(DJ.limiter);
+  // Chromium's DynamicsCompressor adds automatic makeup gain and ratio 20 is not
+  // infinite, so a hot sum (two decks + rolls) still lands above 0 dBFS. A soft-knee
+  // ceiling in front of it keeps the compressor's input under ~-1 dBFS: untouched
+  // below 0.6, rounded off towards 0.9. Pre-scaled by 1/4 so inputs up to +12 dB
+  // still map onto the curve instead of hard-clamping at its ends.
+  DJ.limiterPre = ctx.createGain();
+  DJ.limiterPre.gain.value = 0.25;
+  DJ.limiterClip = ctx.createWaveShaper();
+  {
+    const n = 8192, curve = new Float32Array(n), K = 0.6, R = 0.3;
+    for (let i = 0; i < n; i++) {
+      const u = ((i / (n - 1)) * 2 - 1) * 4, a = Math.abs(u);
+      curve[i] = a <= K ? u : Math.sign(u) * (K + R * Math.tanh((a - K) / R));
+    }
+    DJ.limiterClip.curve = curve;
+    DJ.limiterClip.oversample = '2x';
+  }
+  DJ.masterBus.connect(DJ.limiterPre);
+  DJ.limiterPre.connect(DJ.limiterClip);
+  DJ.limiterClip.connect(DJ.limiter);
   DJ.limiter.connect(A.master);
 
   if (DJ.samplerLimiter) {
@@ -8851,6 +9556,7 @@ function playDeck(deckId, offsetSec, motorResume = false, releaseVelocity = 0) {
   const resumeGain = ctx.createGain();
   d.source.connect(resumeGain);
   resumeGain.connect(d.eqLow);
+  d.resumeGain = resumeGain;
 
   // Connect Vinyl Audio Wow & Flutter LFO to modulate source playbackRate in real time
   if (d.wowFlutterGain) {
@@ -8923,8 +9629,9 @@ function setDeckAutoLoop(deckId, bars) {
     return;
   }
 
-  const effBpm = Math.max(20, d.bpm * (1.0 + (d.pitch || 0) + (d.nudgeDelta || 0)));
-  const beatSec = 60 / effBpm;
+  // Loop points live in buffer seconds, so the grid uses the track's native BPM;
+  // pitch only changes how fast the buffer is played, not where its beats are.
+  const beatSec = 60 / Math.max(20, d.bpm || 120);
   const barSec = 4 * beatSec;
   const loopDur = bars * barSec;
   const dur = d.buffer.duration;
@@ -9010,8 +9717,7 @@ function deckBeatJump(deckId, barsDelta) {
     return;
   }
 
-  const effBpm = Math.max(20, d.bpm * (1.0 + (d.pitch || 0) + (d.nudgeDelta || 0)));
-  const beatSec = 60 / effBpm;
+  const beatSec = 60 / Math.max(20, d.bpm || 120); // buffer-time beat (native BPM)
   const jumpSec = barsDelta * 4 * beatSec;
   const dur = d.buffer.duration;
   const curPos = getDeckCurrentTime(d);
@@ -9050,14 +9756,26 @@ function stopDeck(deckId, updatePauseTime = true) {
     d.pauseTime = getDeckCurrentTime(d);
   }
   if (d.source) {
+    const src = d.source, g = d.resumeGain;
     try {
       if (d.wowFlutterGain) {
-        try { d.wowFlutterGain.disconnect(d.source.playbackRate); } catch (_) {}
+        try { d.wowFlutterGain.disconnect(src.playbackRate); } catch (_) {}
       }
-      d.source.stop();
-      d.source.disconnect();
+      if (A.ctx && g) {
+        // 6ms fade instead of a hard cut: no click on pause / cue / hot-cue jumps
+        const t = A.ctx.currentTime;
+        g.gain.cancelScheduledValues(t);
+        g.gain.setValueAtTime(g.gain.value, t);
+        g.gain.linearRampToValueAtTime(0, t + 0.006);
+        src.onended = () => { try { src.disconnect(); g.disconnect(); } catch (_) {} };
+        src.stop(t + 0.008);
+      } else {
+        src.stop();
+        src.disconnect();
+      }
     } catch (_) {}
     d.source = null;
+    d.resumeGain = null;
   }
   d.playing = false;
 
@@ -9212,8 +9930,9 @@ function syncDeck(deckId) {
   setDeckPitch(deckId, targetPitch, true);
 
   if (dThis.playing && dOther.playing && dThis.buffer && dOther.buffer) {
-    const beatSecThis = 60 / (dThis.bpm * (1.0 + targetPitch));
-    const beatSecOther = 60 / effOtherBpm;
+    // Positions are buffer seconds: measure each deck's phase on its native beat grid
+    const beatSecThis = 60 / dThis.bpm;
+    const beatSecOther = 60 / dOther.bpm;
     const otherPos = getDeckCurrentTime(dOther);
     const otherBeatPhase = (otherPos % beatSecOther) / beatSecOther;
     
@@ -9268,11 +9987,27 @@ function loadTrackToDeck(deckId, trackObj) {
   d.bpm = trackObj.bpm || 120;
   d.pauseTime = 0;
   d.pitch = 0;
+  d.nudgeDelta = 0;
+
+  // A new record: the old loop region and hot cues point into the previous buffer
+  if (d.loopActive) {
+    d.loopActive = false; d.loopBars = 0; d.loopStart = 0; d.loopEnd = 0;
+    [1, 2, 4].forEach(b => { const btn = $(`#btnLoop${deckId}${b}`); if (btn) btn.classList.remove('active'); });
+    const btnExit = $(`#btnLoopExit${deckId}`); if (btnExit) btnExit.disabled = true;
+    const pill = $(`#loopStatus${deckId}`); if (pill) { pill.textContent = 'OFF'; pill.classList.remove('active'); }
+  }
+  if (Array.isArray(d.hotCues)) d.hotCues.fill(0);
+  if (Array.isArray(d.hotCueSet)) d.hotCueSet.fill(false);
+  [1, 2, 3, 4].forEach(i => { const b = $(`#btnHot${deckId}${i}`); if (b) b.classList.remove('active'); });
 
   const bpmInput = $(`#bpm${deckId}`); if (bpmInput) bpmInput.value = d.bpm;
-  const pDisp = $(`#pitchDisp${deckId}`); if (pDisp) pDisp.textContent = '+0.0%';
+  const pDisp = $(`#pitchDisp${deckId}`); if (pDisp) pDisp.textContent = '±0.0%';
   const pSlider = $(`#pitch${deckId}`); if (pSlider) pSlider.value = 0;
-  const titleEl = $(`#djTitle${deckId}`); if (titleEl) titleEl.textContent = `${deckId}: ${d.trackName} [${d.bpm} BPM]`;
+  const titleEl = $(`#djTitle${deckId}`);
+  if (titleEl) {
+    titleEl.textContent = `${deckId}: ${d.trackName} [${d.bpm} BPM]`;
+    titleEl.title = `${d.trackName} · ${d.bpm} BPM`;
+  }
 
   const afterBuffer = (buf) => {
     d.buffer = buf;
@@ -9730,6 +10465,34 @@ const MIDI_PAD_MAP = {
   48: 'horn',  49: 'rewind', 50: 'boom',  51: 'fresh'
 };
 
+// Mixer / transport mapping for generic controllers (any channel).
+// CC value 0-127 is scaled onto the on-screen control's own min..max and fed
+// through its normal 'input' handler, so MIDI and touch share one code path.
+const MIDI_CC_MAP = {
+  7: 'volA', 8: 'volB', 10: 'crossfader',
+  14: 'pitchA', 15: 'pitchB',
+  16: 'eqHiA', 17: 'eqMidA', 18: 'eqLowA',
+  19: 'eqHiB', 20: 'eqMidB', 21: 'eqLowB',
+  22: 'samplerGain', 23: 'samplerPitch'
+};
+const MIDI_BUTTON_MAP = {
+  52: 'btnPlayA', 53: 'btnCueA', 54: 'btnSyncA',
+  55: 'btnPlayB', 56: 'btnCueB', 57: 'btnSyncB',
+  58: 'killBassA', 59: 'killBassB'
+};
+
+function applyMIDIControlChange(cc, value) {
+  const el = document.getElementById(MIDI_CC_MAP[cc] || '');
+  if (!el) return false;
+  const min = parseFloat(el.min), max = parseFloat(el.max);
+  const step = parseFloat(el.step) || 0;
+  let v = min + (Math.max(0, Math.min(127, value)) / 127) * (max - min);
+  if (step > 0) v = Math.round((v - min) / step) * step + min;
+  el.value = String(v);
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  return true;
+}
+
 let _midiAccess = null;
 let _midiEnabled = false;
 
@@ -9740,7 +10503,7 @@ function updateMIDIUI() {
     const count = _midiAccess?.inputs?.size || 0;
     badge.classList.add('midi-connected');
     badge.textContent = count > 0 ? `MIDI: ${count}` : 'MIDI ON';
-    badge.title = `Web MIDI Active: ${count} input device(s) connected. Notes 36-39 → Pads 5-8`;
+    badge.title = `Web MIDI Active: ${count} input device(s) connected.\nNotes 36-51 → Pads 5-8 · 52-54 Play/Cue/Sync A · 55-57 Play/Cue/Sync B · 58/59 Kill Bass A/B\nCC 7/8 Vol A/B · CC 10 Crossfader · CC 14/15 Pitch A/B · CC 16-18 EQ A · CC 19-21 EQ B · CC 22/23 Pad Trim/Pitch`;
   } else {
     badge.classList.remove('midi-connected');
     badge.textContent = 'MIDI';
@@ -9754,6 +10517,16 @@ function handleMIDIMessage(data) {
   const note = data[1];
   const velocity = data.length > 2 ? data[2] : 127;
   const type = status & 0xF0;
+
+  if (type === 0xB0) {
+    applyMIDIControlChange(note, velocity);
+    return;
+  }
+  if (type === 0x90 && velocity > 0 && MIDI_BUTTON_MAP[note]) {
+    const btn = document.getElementById(MIDI_BUTTON_MAP[note]);
+    if (btn && !btn.disabled) btn.click();
+    return;
+  }
 
   if (type === 0x90 && velocity > 0) {
     const padKey = MIDI_PAD_MAP[note];
@@ -10782,6 +11555,7 @@ function initPlatterScratch(canvasId, deckId) {
   let lastTime = 0;
   let activePointerId = null;
   let lastSpeed = 0;
+  let lastDir = 1;
 
   const getAngle = (e) => {
     const rect = canvas.getBoundingClientRect();
@@ -10856,6 +11630,17 @@ function initPlatterScratch(canvasId, deckId) {
     const now = performance.now();
     const curAngle = getAngle(e);
 
+    // Centre dead zone: near the spindle a fingertip's jitter is a huge angle change
+    {
+      const r = canvas.getBoundingClientRect();
+      const ddx = e.clientX - (r.left + r.width / 2), ddy = e.clientY - (r.top + r.height / 2);
+      if (Math.sqrt(ddx * ddx + ddy * ddy) < Math.min(r.width, r.height) * 0.09) {
+        lastAngle = curAngle;
+        lastTime = now;
+        return;
+      }
+    }
+
     // Continuous circular delta avoiding quadrant jumping at -PI / +PI boundary
     let delta = Math.atan2(Math.sin(curAngle - lastAngle), Math.cos(curAngle - lastAngle));
 
@@ -10891,6 +11676,7 @@ function initPlatterScratch(canvasId, deckId) {
     const speed = Math.abs(radPerSec);
     const dir = effectiveDelta >= 0 ? 1 : -1;
     lastSpeed = speed;
+    lastDir = dir;
 
     if (!d.trajectoryHistory) d.trajectoryHistory = [];
     d.trajectoryHistory.push({
@@ -10947,7 +11733,7 @@ function initPlatterScratch(canvasId, deckId) {
     } else {
       // Rotational inertia coasting if flicked / spun while paused
       if (lastSpeed > 0.35) {
-        d.inertiaVelocity = lastSpeed * (lastAngle >= 0 ? 1 : -1);
+        d.inertiaVelocity = lastSpeed * lastDir; // coast the way the hand was moving
         d.isInertiaSpinning = true;
       } else {
         d.inertiaVelocity = 0;
@@ -10961,6 +11747,7 @@ function initPlatterScratch(canvasId, deckId) {
   canvas.addEventListener('pointerup', stopScratch);
   canvas.addEventListener('pointercancel', stopScratch);
   canvas.addEventListener('lostpointercapture', stopScratch);
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
 }
 
 // TURNTABLE & WAVEFORM RENDERING (Siklus 2: Technics SL-1200MK2 Stroboscopic Dots & Strobe Lamp)
@@ -11272,13 +12059,16 @@ function drawStackedWaveforms() {
     }
 
     // Ensure peaks cached
-    if (!d.waveformPeaks) {
+    // (re-computed when a new record is loaded or the canvas is resized)
+    if (!d.waveformPeaks || d._peaksBuffer !== d.buffer || d._peaksWidth !== w) {
       d.waveformPeaks = generateWaveformPeaks(d.buffer, w);
+      d._peaksBuffer = d.buffer;
+      d._peaksWidth = w;
     }
 
-    // Beat grid lines
+    // Beat grid lines (buffer time, so the native BPM)
     if (d.bpm && dur > 0) {
-      const beatSec = 60 / (d.bpm * (1.0 + (d.pitch || 0)));
+      const beatSec = 60 / d.bpm;
       const totalBeats = Math.floor(dur / beatSec);
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
       ctx.lineWidth = 1;
@@ -11376,6 +12166,25 @@ function drawStackedWaveforms() {
 function initWaveformScrubbing() {
   const canvas = document.getElementById('stackedWaveforms') || document.getElementById('djWaveCanvas');
   if (!canvas) return;
+
+  // Keep the overview's bitmap 1:1 with its CSS width, so labels stay legible on
+  // phones and the waveform stays crisp on wide screens (was a fixed 640px stretched).
+  if (typeof ResizeObserver === 'function') {
+    // Observe the wrapper (the canvas is absolutely positioned inside it, so its
+    // bitmap size can never feed back into the layout that sizes it).
+    const wrap = canvas.parentElement;
+    let raf = 0;
+    new ResizeObserver(() => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const cw = Math.min(2400, Math.round(wrap.clientWidth));
+        if (cw >= 160 && Math.abs(cw - canvas.width) > 1) {
+          canvas.width = cw;
+          drawStackedWaveforms();
+        }
+      });
+    }).observe(wrap);
+  }
 
   let isSeeking = false;
   let lastSeekThrottle = 0;
@@ -12158,19 +12967,21 @@ function refreshCrateTable() {
         const isSel = (t.id === selectedTrackId);
         const isCustom = !DEFAULT_TRACKS_META.some(d => d.id === t.id);
         const durFormatted = formatTrackDuration(t.duration);
-        return `<tr data-trackid="${t.id}" class="${isSel ? 'selected' : ''}" style="cursor:pointer" title="Double click to Load to Deck A (or click Deck A/B)">
-          <td><b>${t.name}</b></td>
-          <td>${t.bpm || '--'}</td>
-          <td>${t.key || '--'}</td>
+        // Names and ids come from user files and imported bundles: escape before templating
+        const id = esc(t.id);
+        return `<tr data-trackid="${id}" class="${isSel ? 'selected' : ''}" draggable="true" style="cursor:pointer" title="Double click to Load to Deck A, or drag onto a deck">
+          <td><b>${esc(t.name || 'Untitled')}</b></td>
+          <td>${esc(t.bpm || '--')}</td>
+          <td>${esc(t.key || '--')}</td>
           <td>${durFormatted}</td>
           <td class="cell-waveform" style="text-align:center;padding:1px 4px;width:72px">
-            <canvas class="crate-mini-wave" data-trackid="${t.id}" width="64" height="14" title="Micro Waveform Preview (Click to audition 4s)" style="cursor:pointer;display:inline-block;vertical-align:middle;background:#0B0E14;border:1px solid #7f9db9;border-radius:1px"></canvas>
+            <canvas class="crate-mini-wave" data-trackid="${id}" width="64" height="14" title="Micro Waveform Preview (Click to audition 4s)" style="cursor:pointer;display:inline-block;vertical-align:middle;background:#0B0E14;border:1px solid #7f9db9;border-radius:1px"></canvas>
           </td>
-          <td><span style="font-size:10px;padding:1px 4px;background:rgba(0,0,0,0.06);border:1px solid rgba(0,0,0,0.15)">${t.crate}</span></td>
+          <td><span style="font-size:10px;padding:1px 4px;background:rgba(0,0,0,0.06);border:1px solid rgba(0,0,0,0.15)">${esc(t.crate || 'imported')}</span></td>
           <td style="text-align:right">
-            <button class="btn98 btn-quick-load" data-action="loadA" data-trackid="${t.id}" title="Load to Deck A">Deck A</button>
-            <button class="btn98 btn-quick-load" data-action="loadB" data-trackid="${t.id}" title="Load to Deck B">Deck B</button>
-            ${isCustom ? `<button class="btn98 btn-quick-load" data-action="delete" data-trackid="${t.id}" style="color:#b00;font-weight:bold" title="Delete from Crate">✕</button>` : ''}
+            <button class="btn98 btn-quick-load" data-action="loadA" data-trackid="${id}" title="Load to Deck A">Deck A</button>
+            <button class="btn98 btn-quick-load" data-action="loadB" data-trackid="${id}" title="Load to Deck B">Deck B</button>
+            ${isCustom ? `<button class="btn98 btn-quick-load" data-action="delete" data-trackid="${id}" style="color:#b00;font-weight:bold" title="Delete from Crate">✕</button>` : ''}
           </td>
         </tr>`;
       }).join('');
@@ -12536,6 +13347,78 @@ function initCrateDragAndDrop() {
   });
 }
 
+// Look a crate track up by id: generated buffers in memory first, then IndexedDB
+async function resolveCrateTrack(trackId) {
+  if (!trackId) return null;
+  const meta = DEFAULT_TRACKS_META.find(t => t.id === trackId);
+  if (inMemoryBuffers[trackId]) {
+    const row = document.querySelector(`#crateTableBody tr[data-trackid="${CSS.escape(String(trackId))}"]`);
+    const name = meta ? meta.name : (row?.querySelector('b')?.textContent || trackId);
+    const bpm = meta ? meta.bpm : (parseInt(row?.querySelector('td:nth-child(2)')?.textContent) || 120);
+    return { id: trackId, name, bpm, buffer: inMemoryBuffers[trackId] };
+  }
+  if (!crateDB) return null;
+  return CrateTxQueue.runRead((store, tx, resolve) => {
+    const req = store.get(trackId);
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => resolve(null);
+  });
+}
+
+// Drag a crate row (or an audio file from the desktop) onto a deck to load it
+function initDeckDropTargets() {
+  const tbody = $('#crateTableBody');
+  if (tbody) {
+    tbody.addEventListener('dragstart', e => {
+      const tr = e.target.closest && e.target.closest('tr[data-trackid]');
+      if (!tr || !e.dataTransfer) return;
+      e.dataTransfer.setData('application/x-tnaf-track', tr.dataset.trackid);
+      e.dataTransfer.setData('text/plain', tr.querySelector('b')?.textContent || tr.dataset.trackid);
+      e.dataTransfer.effectAllowed = 'copy';
+    });
+  }
+  ['A', 'B'].forEach(deckId => {
+    const box = document.getElementById('deckBox' + deckId);
+    if (!box) return;
+    const accepts = e => {
+      const types = e.dataTransfer ? Array.from(e.dataTransfer.types || []) : [];
+      return types.includes('application/x-tnaf-track') || types.includes('Files');
+    };
+    box.addEventListener('dragover', e => {
+      if (!accepts(e)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+      box.classList.add('deck-drop-over');
+    });
+    box.addEventListener('dragleave', e => {
+      if (!box.contains(e.relatedTarget)) box.classList.remove('deck-drop-over');
+    });
+    box.addEventListener('drop', async e => {
+      if (!accepts(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      box.classList.remove('deck-drop-over');
+      const trackId = e.dataTransfer.getData('application/x-tnaf-track');
+      if (trackId) {
+        const track = await resolveCrateTrack(trackId);
+        if (track) loadTrackToDeck(deckId, track);
+        else status(`Could not find track ${trackId}`);
+        return;
+      }
+      const file = Array.from(e.dataTransfer.files || []).find(f => /^audio\//.test(f.type) || /\.(wav|mp3|ogg|oga|webm|m4a|aac|flac)$/i.test(f.name));
+      if (!file) { status('Drop an audio file or a crate track onto the deck.'); return; }
+      initDJAudio();
+      try {
+        const buf = await A.ctx.decodeAudioData(await file.arrayBuffer());
+        const bpm = (typeof estimateBpmFromBuffer === 'function' && estimateBpmFromBuffer(buf)) || 120;
+        loadTrackToDeck(deckId, { name: file.name.replace(/\.[^.]+$/, ''), bpm: Math.round(bpm), buffer: buf });
+      } catch (err) {
+        status(`❌ Could not decode "${file.name}"`);
+      }
+    });
+  });
+}
+
 function initCrateSorting() {
   const headers = document.querySelectorAll('.crate-table th[data-sort]');
   headers.forEach(th => {
@@ -12651,6 +13534,11 @@ function initDJEvents() {
     });
   }
 
+  // A held key/pad whose keyup/pointerup never arrives (app switch, tab hidden)
+  // would otherwise leave a stutter roll running forever.
+  window.addEventListener('blur', () => stopAllSamplerRolls());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopAllSamplerRolls(); });
+
   // Pointer hold & Drag and drop onto pads
   ['btnFxHorn', 'btnFxRewind', 'btnFxBoom', 'btnFxFresh'].forEach(padId => {
     const el = document.getElementById(padId);
@@ -12664,13 +13552,25 @@ function initDJEvents() {
       if (typeof prewarmSamplerAudio === 'function') prewarmSamplerAudio();
       const padKey = el.getAttribute('data-pad') || el.getAttribute('data-key');
       if (padHoldTimer) clearTimeout(padHoldTimer);
+      el._rolledThisPress = false;
       padHoldTimer = setTimeout(() => {
         if (isHeld) {
           const div = document.getElementById('selSamplerRoll')?.value || '1/8';
+          el._rolledThisPress = true;
           startSamplerRoll(padKey, div);
         }
       }, 220);
     });
+    // A hold that turned into a stutter roll must not fire one more hit on release
+    el.addEventListener('click', e => {
+      if (el._rolledThisPress) {
+        el._rolledThisPress = false;
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      }
+    }, true);
+    // Long-press on touch screens: no context menu / callout over the pad
+    el.addEventListener('contextmenu', e => e.preventDefault());
 
     const onRelease = () => {
       isHeld = false;
@@ -12950,7 +13850,7 @@ function initDJEvents() {
     let track = null;
 
     if (inMemoryBuffers[selectedTrackId]) {
-      const row = document.querySelector(`tr[data-trackid="${selectedTrackId}"]`);
+      const row = document.querySelector(`tr[data-trackid="${CSS.escape(String(selectedTrackId))}"]`);
       const name = meta ? meta.name : (row?.querySelector('b')?.textContent || selectedTrackId);
       const bpm = meta ? meta.bpm : (parseInt(row?.querySelector('td:nth-child(2)')?.textContent) || 120);
       track = { id: selectedTrackId, name, bpm, buffer: inMemoryBuffers[selectedTrackId] };
@@ -13016,6 +13916,7 @@ function initDJEvents() {
   }
 
   initCrateDragAndDrop();
+  initDeckDropTargets();
   initCrateSorting();
 
   const btnExpT = $('#btnExportTNAF');
