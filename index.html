@@ -143,7 +143,7 @@ input[type=range]::-moz-range-thumb{width:11px;height:21px;background:var(--face
 .optbox input[type=range]{height:18px}
 .work{background:var(--shade);box-shadow:var(--sunken);padding:10px;min-width:0;display:flex;flex-direction:column;gap:8px}
 .canvas-wrap{position:relative;background:conic-gradient(#E6E6E6 25%,#FFFFFF 0 50%,#E6E6E6 0 75%,#FFFFFF 0) 0 0/20px 20px;padding:10px;display:grid;place-items:center;box-shadow:inset 1px 1px var(--dark)}
-#out{display:block;width:100%;height:auto;max-width:min(100%,calc((100vh - 270px) * var(--ar,1.7778)));background:#000;box-shadow:2px 2px 0 rgba(0,0,0,.35);image-rendering:auto}
+#out{display:block;width:100%;height:auto;max-width:min(100%,max(calc((100vh - 270px) * var(--ar,1.7778)),calc(70vh * var(--ar,1.7778)),160px));background:#000;box-shadow:2px 2px 0 rgba(0,0,0,.35);image-rendering:auto}
 .stage-msg{position:absolute;left:50%;top:18px;transform:translateX(-50%);max-width:min(560px,90%);background:#FFFFE1;color:var(--ink);border:1px solid var(--ink);padding:8px 28px 8px 10px;font-size:12px;box-shadow:2px 2px 0 rgba(0,0,0,.3);z-index:2}
 .stage-msg button{position:absolute;right:4px;top:4px;border:0;background:transparent;font-weight:700}
 .cam-cta{position:absolute;left:50%;top:34%;transform:translateX(-50%);z-index:2}
@@ -555,9 +555,20 @@ body.full-video-mode .main{padding:0!important;margin:0!important;max-width:none
 body.full-video-mode .body-in,
 body.full-video-mode .work,
 body.full-video-mode .canvas-wrap{width:100vw!important;height:100vh!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}
-body.full-video-mode #out{width:100vw!important;height:100vh!important;object-fit:contain;background:#000}
-.exit-full-video{display:none;position:fixed;top:10px;right:10px;z-index:10005;padding:6px 14px;font-weight:700;background:var(--face);box-shadow:var(--raised);cursor:pointer;font-family:var(--font-ui);font-size:12px}
+body.full-video-mode .canvas-wrap{position:fixed!important;inset:0!important;z-index:10000;background:#000!important;place-items:center}
+body.full-video-mode #out{width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;object-fit:contain;background:#000;box-shadow:none}
+.exit-full-video{display:none;position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:10005;padding:6px 14px;min-height:32px;font-weight:700;background:var(--face);box-shadow:var(--raised);cursor:pointer;font-family:var(--font-ui);font-size:12px}
 body.full-video-mode .exit-full-video{display:block}
+/* full video: floating record control (touch devices have no Shift+R) */
+.fv-rec{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));z-index:10005;align-items:center;gap:6px;background:var(--face);box-shadow:var(--raised);padding:4px;font-family:var(--font-ui)}
+body.full-video-mode .fv-rec{display:flex}
+.fv-rec .btn98{min-height:44px;min-width:44px;font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.fv-rec .fv-time{font:24px/1 var(--font-lcd);background:var(--lcd,#0b140b);color:var(--lcd-ink,#57FF6A);padding:8px 10px;box-shadow:var(--sunken);min-width:7.5ch;text-align:center;font-variant-numeric:tabular-nums}
+.fv-rec .fv-time.on{color:#FF4545}
+.fv-rec .fv-shape{font-size:11px;color:var(--muted);padding:0 4px;white-space:nowrap}
+@media (max-width:360px){.fv-rec .fv-shape{display:none}.fv-rec .fv-time{font-size:20px;padding:8px 6px}}
+/* 721–768px: the toolbox turns into a full-width row, which squeezed the camera preview to a sliver; stack the columns there too */
+@media (max-width:768px){.body-in{grid-template-columns:minmax(0,1fr)!important}}
 
 /* studio quick-hud for live parameters */
 .studio-quick-hud{position:fixed;bottom:36px;right:12px;z-index:9999;background:var(--face);box-shadow:var(--raised);padding:4px 8px;display:flex;align-items:center;gap:8px;font-size:11px}
@@ -1410,7 +1421,7 @@ body.dj-mode .dj-workspace {
             </fieldset>
             <fieldset class="radios" aria-label="Picture to record">
               <label><input type="radio" name="q-recSource" data-set="recSource" value="canvas">Camera picture</label>
-              <label><input type="radio" name="q-recSource" data-set="recSource" value="tab">Whole app (full width)</label>
+              <label><input type="radio" name="q-recSource" data-set="recSource" value="tab">Whole app</label>
             </fieldset>
             <p class="rec-info" id="recInfo"></p>
             <div class="rec-tools"><button class="btn98" type="button" id="snapBtn">Snapshot</button><button class="btn98" type="button" id="recSetup">Recording setup…</button><button class="btn98" type="button" id="btnCaptureCrate" style="font-weight:700" title="Capture 4-bar loop into local DJ Crate">⏺ Capture to Crate</button></div>
@@ -1825,6 +1836,7 @@ body.dj-mode .dj-workspace {
 
 
 <button class="exit-full-video btn98" id="exitFullVid" type="button">✕ Exit Full Video (Esc)</button>
+<div class="fv-rec" id="fvRec" role="group" aria-label="Record in full video"><button class="btn98" id="fvRecBtn" type="button" aria-label="Record"><span class="rdot"></span>Rec</button><button class="btn98" id="fvPauseBtn" type="button" aria-label="Pause" disabled>❚❚</button><span class="fv-time" id="fvTime" aria-live="off">00:00:00</span><span class="fv-shape" id="fvShape"></span></div>
 
 <div class="studio-quick-hud" id="studioQuickHud" hidden>
   <span><b>REC HUD</b></span>
@@ -2331,8 +2343,9 @@ const RES={
   '1:1':{480:[480,480],720:[720,720],1080:[1080,1080]},
   '4:5':{480:[480,600],720:[720,900],1080:[1080,1350]}
 };
-const VMIMES=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.4D401F,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm;codecs=h264,opus','video/mp4','video/webm'];
-const AMIMES=['audio/webm;codecs=opus','audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm'];
+/* MediaRecorder formats, best first. Chrome/Edge 126+ and Safari take the MP4 lines, Firefox and older Chrome the WebM ones; the bare containers are last-resort fallbacks. */
+const VMIMES=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.4D401F,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm;codecs=h264,opus','video/webm;codecs=av1,opus','video/mp4','video/webm'];
+const AMIMES=['audio/webm;codecs=opus','audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/ogg;codecs=opus','audio/webm'];
 const SAMPLE=`[Intro]
 C    Am   F    G
 
@@ -2356,8 +2369,8 @@ const DEF={key:0,scale:'major',slotPreset:'diatonic',names:'auto',preset:'warm',
   playMode:'hold',pattern:'strumUp',strum:28,bpm:112,ring:1.8,settle:120,register:'mid',voicing:'close',voiceLead:true,addBass:true,
   assign:'side',swap:false,mirror:true,heightMode:'volume',conf:.6,thumb:.85,leftHandOnly:false,
   showGuitar:true,showUke:false,showPiano:true,dotLabels:'interval',lefty:false,
-  filter:'camcorder',fxAmt:.8,frame:'16:9',res:720,fps:30,osd:true,burnChord:true,burnHands:true,scopeOn:true,burnEnergy:true,
-  recMode:'av',recSource:'canvas',showCursor:true,hideRecWnd:false,format:'auto',vbr:8,abr:256,countdown:3,useMic:false,micDevice:'',micGain:1,appGain:1,aec:false,ns:false,agc:false,monitor:false,limiter:true,
+  filter:'camcorder',fxAmt:.8,frame:'16:9',res:720,fps:30,osd:true,burnChord:true,burnHands:true,scopeOn:true,burnEnergy:true,burnDJ:true,
+  recMode:'av',recSource:'canvas',tabFit:'fit',showCursor:true,hideRecWnd:false,format:'auto',vbr:8,abr:256,countdown:3,useMic:false,micDevice:'',micGain:1,appGain:1,aec:false,ns:false,agc:false,monitor:false,limiter:true,
   panels:{wRec:true,wChord:true,wSheet:true,wGuide:true},slots:null,sheetText:SAMPLE,sheetImg:null,tab:'text',
   tpTheme:'matrix',tpDiagMode:'fretboard',tpAutoAdvance:false,tpScrollSpeed:1.0,tpMetronomeSync:false,tpBeatsPerChord:4};
 const STORE = 'retro_paint_synth_v2';
@@ -2991,8 +3004,10 @@ const FIELDS={
   burnChord:{label:'Chord name in picture',type:'toggle'},
   burnHands:{label:'Hand skeleton in picture',type:'toggle'},
   scopeOn:{label:'Waveform in picture',type:'toggle'},
+  burnDJ:{label:'DJ decks in picture (DJ Console mode)',type:'toggle'},
   recMode:{label:'What to record',type:'seg',lock:true,options:[['av','Video + sound'],['audio','Sound only']]},
-  recSource:{label:'Picture to record',type:'seg',lock:true,options:[['canvas','Camera picture only'],['tab','Whole app window, full width']],hint:'Whole app records the entire Win98 window, pads and chord picture included. Your browser asks you to share this tab.'},
+  recSource:{label:'Picture to record',type:'seg',lock:true,options:[['canvas','Camera picture only'],['tab','Whole app window']],hint:'Whole app records the entire Win98 window, pads and chord picture included, in the frame shape you picked. Your browser asks you to share this tab.'},
+  tabFit:{label:'Whole app in the frame',type:'seg',lock:true,options:[['fit','Fit (show everything)'],['fill','Fill (crop the edges)']],hint:'Fit keeps the whole window and pads the rest with a soft blur. Fill zooms in until the frame is full.'},
   showCursor:{label:'Show mouse pointer in app recordings',type:'toggle'},
   hideRecWnd:{label:'Hide the Recorder window while recording the app',type:'toggle',hint:'Stop with Shift+R or the toolbox stop button.'},
   format:{label:'File format',type:'select',lock:true,options:()=>[['auto','Best available']].concat(formatList().map(m=>[m,describeMime(m)]))},
@@ -3009,7 +3024,7 @@ const FIELDS={
   monitor:{label:'Hear my mic (use headphones)',type:'toggle'},
   limiter:{label:'Safety limiter on the recording',type:'toggle',hint:'Stops loud peaks from clipping.'}
 };
-const OPT_TABS=[['Theme',['theme']],['Harmony',['key','scale','slotPreset','names']],['Sound',['preset','volume','tone','attack','release','reverb']],['Strum / Play',['genjreng','playMode','pattern','strum','bpm','ring','settle']],['Voicing',['register','voicing','voiceLead','addBass']],['Video',['filter','fxAmt','frame','watermark','res','fps','osd','burnChord','burnHands','scopeOn']],['Recording',['recMode','recSource','showCursor','hideRecWnd','format','vbr','abr','countdown','useMic','micDevice','micGain','appGain','aec','ns','agc','monitor','limiter']],['Tracking',['assign','swap','mirror','leftHandOnly','conf','thumb']],['Picture',['showGuitar','showUke','showPiano','dotLabels','lefty']]];
+const OPT_TABS=[['Theme',['theme']],['Harmony',['key','scale','slotPreset','names']],['Sound',['preset','volume','tone','attack','release','reverb']],['Strum / Play',['genjreng','playMode','pattern','strum','bpm','ring','settle']],['Voicing',['register','voicing','voiceLead','addBass']],['Video',['filter','fxAmt','frame','watermark','res','fps','osd','burnChord','burnHands','scopeOn','burnDJ']],['Recording',['recMode','recSource','tabFit','showCursor','hideRecWnd','format','vbr','abr','countdown','useMic','micDevice','micGain','appGain','aec','ns','agc','monitor','limiter']],['Tracking',['assign','swap','mirror','leftHandOnly','conf','thumb']],['Picture',['showGuitar','showUke','showPiano','dotLabels','lefty']]];
 function optHTML(o,sel){return o.map(([v,l])=>`<option value="${esc(v)}"${String(v)===String(sel)?' selected':''}>${esc(l)}</option>`).join('')}
 function fieldHTML(id){
   const f=FIELDS[id],cid='cfg-'+id;let h='';
@@ -3536,14 +3551,14 @@ function initGL(){
 initGL();
 let crop={sx:1,sy:1,ox:0,oy:0};
 function computeCrop(sw,sh){const ao=out.width/out.height,as=sw/sh;if(as>ao){const s=ao/as;crop={sx:s,sy:1,ox:(1-s)/2,oy:0}}else{const s=as/ao;crop={sx:1,sy:s,ox:0,oy:(1-s)/2}}}
-function sizeOut(){const [w,h]=RES[S.frame][S.res]||[1280,720];out.width=w;out.height=h;glc.width=w;glc.height=h;if(gl)gl.viewport(0,0,w,h);idle.width=S.frame==='16:9'?640:480;idle.height=360;out.style.setProperty('--ar',(w/h).toFixed(4))}
+function sizeOut(){const [w,h]=RES[S.frame][S.res]||[1280,720];out.width=w;out.height=h;glc.width=w;glc.height=h;if(gl)gl.viewport(0,0,w,h);{const ar=w/h;if(ar>=1){idle.height=360;idle.width=Math.round(360*ar/2)*2}else{idle.width=360;idle.height=Math.round(360/ar/2)*2}}out.style.setProperty('--ar',(w/h).toFixed(4))}
 const FALLBACK={none:'none',camcorder:'saturate(1.35) contrast(1.05) brightness(1.04)',bnw:'grayscale(1) contrast(1.35) brightness(1.1)',nightshot:'grayscale(1) sepia(1) hue-rotate(75deg) saturate(2.5) brightness(1.25) contrast(1.15)',redshot:'grayscale(1) sepia(1) hue-rotate(320deg) saturate(6) brightness(1.1) contrast(1.25)',digicam:'brightness(1.35) contrast(1.35) saturate(.65) hue-rotate(-12deg)'};
 function drawIdle(t){
   const w=idle.width,h=idle.height,g=ictx;const col=lastInfo?slotHex(lastInfo.slot):cv('--d1');const live=voices.length>0;
   const sky=g.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#04050b');sky.addColorStop(.6,'#151a2b');sky.addColorStop(.605,'#0d0e12');sky.addColorStop(1,'#030304');g.fillStyle=sky;g.fillRect(0,0,w,h);
   const pulse=(live?1:.55)+.08*Math.sin(t/700);const hx=w*.5,hy=h*.6;
-  const rg=g.createRadialGradient(hx,hy,0,hx,hy,w*.5);rg.addColorStop(0,rgba(col,.9*pulse));rg.addColorStop(.18,rgba(col,.35*pulse));rg.addColorStop(1,rgba(col,0));g.fillStyle=rg;g.fillRect(0,0,w,h);
-  g.save();g.globalCompositeOperation='lighter';for(let i=0;i<9;i++){const an=-Math.PI/2+(i-4)*.32+Math.sin(t/2400+i)*.04;g.beginPath();g.moveTo(hx,hy);g.lineTo(hx+Math.cos(an-.025)*w,hy+Math.sin(an-.025)*w);g.lineTo(hx+Math.cos(an+.025)*w,hy+Math.sin(an+.025)*w);g.closePath();g.fillStyle=rgba(col,.05*pulse);g.fill()}g.restore();
+  const L=Math.max(w,h);const rg=g.createRadialGradient(hx,hy,0,hx,hy,L*.5);rg.addColorStop(0,rgba(col,.9*pulse));rg.addColorStop(.18,rgba(col,.35*pulse));rg.addColorStop(1,rgba(col,0));g.fillStyle=rg;g.fillRect(0,0,w,h);
+  g.save();g.globalCompositeOperation='lighter';for(let i=0;i<9;i++){const an=-Math.PI/2+(i-4)*.32+Math.sin(t/2400+i)*.04;g.beginPath();g.moveTo(hx,hy);g.lineTo(hx+Math.cos(an-.025)*L,hy+Math.sin(an-.025)*L);g.lineTo(hx+Math.cos(an+.025)*L,hy+Math.sin(an+.025)*L);g.closePath();g.fillStyle=rgba(col,.05*pulse);g.fill()}g.restore();
   g.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<40;i++){const x=(i*97.3)%w,y=((i*53.7)%(h*.55));if((i+Math.floor(t/600))%7)g.fillRect(x,y,1,1)}
   g.fillStyle='#050506';g.beginPath();g.moveTo(w*.47,h);g.lineTo(w*.49,hy+2);g.lineTo(w*.51,hy+2);g.lineTo(w*.53,h);g.fill();
 }
@@ -4356,7 +4371,9 @@ function getTeleprompterLayout(W, H, u) {
 
   const topW = Math.min(W * 0.58, 540 * u);
   const topX = (W - topW) / 2;
-  const topY = (S.watermark ? 40 : 12) * u;
+  /* portrait frames (9:16, 4:5): the REC/date stamps sit in the corners, so keep the ribbon and advisor clear of them */
+  const osdClear = H > W * 1.05 && S.osd;
+  const topY = (osdClear ? 92 : S.watermark ? 40 : 12) * u;
   const topH = 50 * u;
 
   const clearanceStart = leftX + cardW;
@@ -4384,7 +4401,7 @@ function getTeleprompterLayout(W, H, u) {
     },
     voicingAdvisor: {
       x: clearanceStart + (clearanceWidth - Math.min(clearanceWidth - 24 * u, 380 * u)) / 2,
-      y: H - 44 * u,
+      y: H - (osdClear ? 100 : 44) * u,
       w: Math.min(clearanceWidth - 24 * u, 380 * u),
       h: 22 * u
     },
@@ -5719,7 +5736,8 @@ window.getCalibrationState = getCalibrationState;
 window.resetCalibrationHistory = resetCalibrationHistory;
 
 function renderFrame(now){
-  const W=out.width,H=out.height,u=H/720;
+  /* u = one "720p pixel": scaled by the short side so portrait frames (9:16, 4:5) keep overlays inside the width */
+  const W=out.width,H=out.height,u=Math.min(W,H)/720;
   let src=idle,sw=idle.width,sh=idle.height,mir=false;
   if(camOn&&video.readyState>=2&&video.videoWidth){src=video;sw=video.videoWidth;sh=video.videoHeight;mir=S.mirror}else drawIdle(now);
   computeCrop(sw,sh);
@@ -5751,6 +5769,7 @@ function renderFrame(now){
     drawTurntable('platterA', 'A');
     drawTurntable('platterB', 'B');
     drawStackedWaveforms();
+    if(S.burnDJ)drawDJBurn(W,H,u);
   }
   if(!camOn)drawIdleText(W,H,u);
   if(REC.state==='count')drawCount(W,H,u);
@@ -5811,6 +5830,21 @@ function drawScope(W,H,u){
   if(!A.ctx||!voices.length)return;A.an.getByteTimeDomainData(A.data);
   const h=70*u,y0=H-h/2-8*u;octx.lineWidth=3*u;octx.strokeStyle=rgba(lastInfo?slotHex(lastInfo.slot):'#ffffff',.85);octx.beginPath();
   const n=A.data.length;for(let i=0;i<n;i++){const x=i/(n-1)*W,y=y0+(A.data[i]-128)/128*h;i?octx.lineTo(x,y):octx.moveTo(x,y)}octx.stroke();
+}
+/* DJ mode: put both platters and the stacked waveforms into the recorded picture, laid out for the frame shape */
+function drawDJBurn(W,H,u){
+  const pa=document.getElementById('platterA'),pb=document.getElementById('platterB'),wv=document.getElementById('stackedWaveforms');
+  const m=16*u,p=Math.round(Math.min(W*.28,H*.24,250*u));const y=H-p-(S.osd?72:m/u)*u;
+  octx.save();
+  const deck=(c,x)=>{if(!c||!c.width||!c.height)return;octx.fillStyle='rgba(0,0,0,.55)';octx.fillRect(x-4*u,y-4*u,p+8*u,p+8*u);octx.drawImage(c,x,y,p,p)};
+  deck(pa,m);deck(pb,W-m-p);
+  if(wv&&wv.width&&wv.height){
+    let ww=W-2*p-4*m,wx=p+2*m,below=ww>=160*u;if(!below){ww=W-2*m;wx=m}
+    const k=Math.min(ww/wv.width,(below?p*.6:90*u)/wv.height);const dw=wv.width*k,wh=wv.height*k;wx+=(ww-dw)/2;ww=dw;
+    const wy=below?y+(p-wh)/2:y-wh-12*u;
+    octx.fillStyle='rgba(0,0,0,.55)';octx.fillRect(wx-3*u,wy-3*u,ww+6*u,wh+6*u);octx.drawImage(wv,wx,wy,ww,wh);
+  }
+  octx.restore();
 }
 function drawIdleText(W,H,u){osdText(camErrShown?'CAMERA BLOCKED · PADS + KEYS 1–7 WORK':'NO CAMERA · PRESS START CAMERA',W/2,H*.2,34*u,'center','#F2F2F2')}
 function drawCount(W,H,u){octx.fillStyle='rgba(0,0,0,.35)';octx.fillRect(0,0,W,H);octx.font=`700 ${260*u}px ${PX()}`;octx.textAlign='center';octx.textBaseline='middle';octx.lineWidth=12*u;octx.strokeStyle='#000';octx.strokeText(String(REC.count),W/2,H/2);octx.fillStyle='#FF2A2A';octx.fillText(String(REC.count),W/2,H/2);octx.textBaseline='alphabetic';osdText(S.recMode==='audio'?'RECORDING SOUND IN…':'RECORDING IN…',W/2,H/2-170*u,40*u,'center')}
@@ -5901,7 +5935,9 @@ async function startCamera(){
   ensureAudio();camMessage('');
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){camMessage('This page can’t reach a camera. Open the thisnotafuckinmusic HTML file in Chrome, Edge or Safari.');return}
   setCamUI('busy');
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30},facingMode:'user'},audio:false})}
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  const hi=S.res>=1080;
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:hi?1920:1280},height:{ideal:hi?1080:720},frameRate:{ideal:Math.max(30,S.fps)},facingMode:'user'},audio:false})}
   catch(err){setCamUI('off');
     if(err&&(err.name==='NotAllowedError'||err.name==='SecurityError'))camMessage(framed?'The camera is blocked inside this preview. Open the thisnotafuckinmusic HTML file in Chrome or Edge to play with your hands. Pads, keys 1–7 and sound recording work here.':'Camera permission is off. Allow the camera for this page in your browser’s site settings, then press Start camera again.');
     else if(err&&err.name==='NotFoundError')camMessage('No camera found. Plug one in, or play with the pads and keys 1–7.');
@@ -6168,17 +6204,25 @@ function updateHandStatus(){
 /* ---------- microphone ---------- */
 function micError(e){const msg=(e&&e.name==='NotAllowedError')?(framed?'The microphone is blocked inside this preview. Open the HTML file in Chrome or Edge to record your voice. App sound still records here.':'Microphone permission is off. Allow it in your browser’s site settings.'):(e&&e.name==='NotFoundError')?'No microphone found.':'The microphone didn’t start.';status(msg);$('#dbMic').textContent='OFF'}
 async function micOn(){
+  if(MIC.pending)return MIC.pending;
+  MIC.pending=micOpen();try{return await MIC.pending}finally{MIC.pending=null}
+}
+async function micOpen(){
   ensureAudio();if(!A.ctx)return false;if(MIC.stream)return true;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){micError({name:'NotFoundError'});return false}
   const c={echoCancellation:S.aec,noiseSuppression:S.ns,autoGainControl:S.agc,channelCount:{ideal:2},sampleRate:{ideal:48000}};
   if(S.micDevice)c.deviceId={exact:S.micDevice};
   try{MIC.stream=await navigator.mediaDevices.getUserMedia({audio:c})}
-  catch(e){if(S.micDevice&&e&&e.name==='OverconstrainedError'){S.micDevice='';return micOn()}micError(e);S.useMic=false;syncControls('useMic');updateTools();save();return false}
+  catch(e){if(S.micDevice&&e&&e.name==='OverconstrainedError'){S.micDevice='';return micOpen()}micError(e);S.useMic=false;syncControls('useMic');updateTools();save();return false}
+  /* the box was unticked while the permission prompt was open: release it at once */
+  if(!S.useMic&&REC.state==='idle'){MIC.stream.getTracks().forEach(t=>t.stop());MIC.stream=null;return false}
+  MIC.stream.getAudioTracks().forEach(t=>t.addEventListener('ended',()=>{if(MIC.stream&&MIC.stream.getAudioTracks().every(x=>x.readyState==='ended')){micOff();status('The microphone was disconnected.')}}));
   MIC.src=A.ctx.createMediaStreamSource(MIC.stream);
   MIC.src.connect(A.vocalHPF);A.vocalHPF.connect(A.vocalEQ);A.vocalEQ.connect(A.vocalComp);A.vocalComp.connect(A.micGain);
   A.micGain.connect(A.micAn);A.micGain.connect(A.recBus);A.micGain.connect(A.monitor);A.monitor.connect(A.ctx.destination);
   $('#stMic').textContent='Mic on';status('Microphone on.'+(S.monitor?'':' Wear headphones so the synth stays out of your voice track.'));listMics();updateTools();return true;
 }
-function micOff(){if(MIC.src){try{MIC.src.disconnect()}catch(e){}MIC.src=null}if(MIC.stream){MIC.stream.getTracks().forEach(t=>t.stop());MIC.stream=null}$('#stMic').textContent='Mic off';$('#dbMic').textContent='OFF';updateTools()}
+function micOff(){if(MIC.src){try{MIC.src.disconnect()}catch(e){}MIC.src=null}try{A.micGain&&A.micGain.disconnect()}catch(e){}if(MIC.stream){MIC.stream.getTracks().forEach(t=>t.stop());MIC.stream=null}$('#stMic').textContent='Mic off';$('#dbMic').textContent='OFF';updateTools()}
 async function micRestart(){if(MIC.stream){micOff();await micOn()}}
 async function listMics(){try{const ds=await navigator.mediaDevices.enumerateDevices();MIC.devices=ds.filter(d=>d.kind==='audioinput'&&d.deviceId);refreshOptions('micDevice')}catch(e){}}
 
@@ -6208,52 +6252,136 @@ const REC={state:'idle',rec:null,chunks:[],acc:0,seg:0,count:0,mime:'',bytes:0,e
 let takes=[],selTake=null,takeN=0;
 function formatList(){if(!window.MediaRecorder)return[];return (S.recMode==='audio'?AMIMES:VMIMES).filter(m=>{try{return MediaRecorder.isTypeSupported(m)}catch(e){return false}})}
 function pickMime(){const l=formatList();if(S.format!=='auto'&&l.includes(S.format))return S.format;return l[0]||''}
-function describeMime(m){if(!m)return '';const c=m.toLowerCase();const box=c.includes('mp4')?'MP4':'WebM';let v='';if(c.includes('avc1')||c.includes('h264'))v='H.264';else if(c.includes('vp9'))v='VP9';else if(c.includes('vp8'))v='VP8';let a='';if(c.includes('mp4a'))a='AAC';else if(c.includes('opus'))a='Opus';return [box,[v,a].filter(Boolean).join(' + ')].filter(Boolean).join(' · ')||m}
-const extOf=m=>(m||'').includes('mp4')?'mp4':'webm';
+function describeMime(m){if(!m)return '';const c=m.toLowerCase();const box=c.includes('mp4')?'MP4':c.includes('ogg')?'Ogg':'WebM';let v='';if(c.includes('avc1')||c.includes('h264'))v='H.264';else if(c.includes('vp9'))v='VP9';else if(c.includes('vp8'))v='VP8';else if(c.includes('av1'))v='AV1';let a='';if(c.includes('mp4a'))a='AAC';else if(c.includes('opus'))a='Opus';return [box,[v,a].filter(Boolean).join(' + ')].filter(Boolean).join(' · ')||m}
+const extOf=m=>{m=(m||'').toLowerCase();return m.includes('mp4')?(m.startsWith('audio')?'m4a':'mp4'):m.includes('ogg')?'ogg':'webm'};
+/* Output size of the recording: always the exact frame shape, even pixels. */
+function recSize(){const [w,h]=(RES[S.frame]&&RES[S.frame][S.res])||[1280,720];return [w&~1,h&~1]}
 function updateRecInfo(){
-  const m=pickMime();const [w,h]=RES[S.frame][S.res];
-  if(!m){$('#recInfo').textContent='This browser can’t record. Use Chrome, Edge or Safari.';return}
+  const m=pickMime();const [w,h]=recSize();
+  const fvs=$('#fvShape');if(fvs)fvs.textContent=S.recMode==='audio'?'sound only':`${S.frame} · ${w}×${h}`;
+  if(!m){$('#recInfo').textContent='This browser can’t record. Use Chrome, Edge, Firefox or Safari.';return}
   const perMin=((S.recMode==='av'?S.vbr*1e6:0)+S.abr*1000)/8*60/1e6;
-  $('#recInfo').textContent=(S.recMode==='av'?`${describeMime(m)} · ${S.recSource==='tab'?'whole app at screen size':w+'×'+h} · ${S.fps} fps · ${S.vbr} Mbps · ${S.abr} kbps`:`${describeMime(m)} · sound only · ${S.abr} kbps`)+` · about ${perMin<10?perMin.toFixed(1):Math.round(perMin)} MB a minute`;
+  $('#recInfo').textContent=(S.recMode==='av'?`${describeMime(m)} · ${S.frame} · ${w}×${h}${S.recSource==='tab'?' · whole app, '+(S.tabFit==='fill'?'filled':'fitted'):''} · ${S.fps} fps · ${S.vbr} Mbps · ${S.abr} kbps`:`${describeMime(m)} · sound only · ${S.abr} kbps`)+` · about ${perMin<10?perMin.toFixed(1):Math.round(perMin)} MB a minute`;
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function recStart(){if(S.recSource==='tab'){$('#studioQuickHud').hidden=false;}
+/* Whole-app capture: the shared tab is drawn into a canvas of the chosen frame
+   shape, so a 9:16 take really is 9:16 (fit = letterbox on a blurred backdrop,
+   fill = centre crop). Nothing is ever stretched. */
+function startTabCompositor(disp){
+  const [w,h]=recSize();
+  const cvs=document.createElement('canvas');cvs.width=w;cvs.height=h;const g=cvs.getContext('2d',{alpha:false});
+  const bg=document.createElement('canvas');bg.width=Math.max(2,Math.round(w/24));bg.height=Math.max(2,Math.round(h/24));const bgx=bg.getContext('2d');
+  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.autoplay=true;v.srcObject=disp;
+  const p=v.play();if(p&&p.catch)p.catch(()=>{});
+  g.fillStyle='#000';g.fillRect(0,0,w,h);
+  const fill=S.tabFit==='fill';
+  const draw=()=>{
+    const vw=v.videoWidth,vh=v.videoHeight;if(!vw||!vh||v.readyState<2)return;
+    const sc=fill?Math.max(w/vw,h/vh):Math.min(w/vw,h/vh);const dw=vw*sc,dh=vh*sc,dx=(w-dw)/2,dy=(h-dh)/2;
+    if(!fill&&(dw<w-1||dh<h-1)){
+      const bs=Math.max(bg.width/vw,bg.height/vh);bgx.drawImage(v,(bg.width-vw*bs)/2,(bg.height-vh*bs)/2,vw*bs,vh*bs);
+      g.imageSmoothingEnabled=true;g.drawImage(bg,0,0,w,h);g.fillStyle='rgba(0,0,0,.5)';g.fillRect(0,0,w,h);
+    }
+    g.drawImage(v,dx,dy,dw,dh);
+  };
+  const ms=1000/Math.max(1,S.fps);const timer=setInterval(draw,ms);
+  let rv=0;const rvfc=v.requestVideoFrameCallback?()=>{rv=v.requestVideoFrameCallback(()=>{draw();rvfc()})}:null;if(rvfc)rvfc();
+  const stream=cvs.captureStream(S.fps);
+  return {stream,canvas:cvs,stop(){clearInterval(timer);try{if(rv&&v.cancelVideoFrameCallback)v.cancelVideoFrameCallback(rv)}catch(e){}v.pause();v.srcObject=null;stream.getTracks().forEach(t=>t.stop())}};
+}
+function recCleanup(){
+  if(REC.comp){REC.comp.stop();REC.comp=null}
+  if(REC.vstream){REC.vstream.getTracks().forEach(t=>t.stop());REC.vstream=null}
+  if(REC.disp){REC.disp.getTracks().forEach(t=>t.stop());REC.disp=null}
+  if(REC.hidWnd){REC.hidWnd=false;applyPanels()}
+  const hud=$('#studioQuickHud');if(hud)hud.hidden=true;
+}
+function makeRecorder(stream,mime){
+  const base={audioBitsPerSecond:S.abr*1000};if(S.recMode==='av')base.videoBitsPerSecond=S.vbr*1e6;
+  const tries=[];if(mime)tries.push({...base,mimeType:mime});
+  formatList().filter(m=>m!==mime).forEach(m=>tries.push({...base,mimeType:m}));
+  tries.push(base,{});
+  let err=null;for(const o of tries){try{return new MediaRecorder(stream,o)}catch(e){err=e}}
+  throw err||new Error('MediaRecorder unavailable');
+}
+async function recStart(){
   if(REC.state!=='idle')return;ensureAudio();
-  if(!window.MediaRecorder||!A.ctx){status('This browser can’t record. Use Chrome, Edge or Safari.');return}
+  if(!window.MediaRecorder||!A.ctx){status('This browser can’t record. Use Chrome, Edge, Firefox or Safari.');return}
+  REC.state='arming';updateRecUI();
+  const fail=msg=>{recCleanup();REC.state='idle';REC.count=0;updateRecUI();if(msg)status(msg)};
   const mime=pickMime();let disp=null;
   if(S.recMode==='av'&&S.recSource==='tab'){
-    if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){status('This browser can’t record the app window. Use Chrome or Edge, or switch to Camera picture.');return}
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){fail('This browser can’t record the app window. Use Chrome or Edge, or switch to Camera picture.');return}
     try{disp=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:S.fps,max:S.fps},width:{ideal:3840},height:{ideal:2160},displaySurface:'browser',cursor:S.showCursor?'always':'never'},audio:false,preferCurrentTab:true,selfBrowserSurface:'include',surfaceSwitching:'exclude',monitorTypeSurfaces:'exclude'})}
-    catch(e){status(e&&e.name==='NotAllowedError'?(framed?'Recording the whole app is blocked inside this preview. Open the HTML file in Chrome or Edge, or switch to Camera picture.':'Sharing was cancelled. Pick “This tab” to record the whole app.'):'The app window couldn’t be captured. '+((e&&e.message)||''));return}
+    catch(e){fail(e&&e.name==='NotAllowedError'?(framed?'Recording the whole app is blocked inside this preview. Open the HTML file in Chrome or Edge, or switch to Camera picture.':'Sharing was cancelled. Pick “This tab” to record the whole app.'):'The app window couldn’t be captured. '+((e&&e.message)||''));return}
+    if(REC.state!=='arming'){disp.getTracks().forEach(t=>t.stop());return}
+    REC.disp=disp;
     const vt=disp.getVideoTracks()[0];try{vt.contentHint='motion'}catch(e){}
-    vt.addEventListener('ended',()=>{if(REC.state==='rec'||REC.state==='paused')recStop()});
+    vt.addEventListener('ended',()=>{if(REC.state==='rec'||REC.state==='paused')recStop();else if(REC.state==='count')recStop()});
+    $('#studioQuickHud').hidden=false;
   }
   if(S.useMic&&!MIC.stream)await micOn();
-  if(S.countdown>0){REC.state='count';updateRecUI();for(let n=S.countdown;n>0;n--){REC.count=n;beep(n===1?1320:880);await sleep(1000);if(REC.state!=='count'){if(disp)disp.getTracks().forEach(t=>t.stop());return}}}
-  const tracks=[];REC.src=disp?'app':'cam';
-  if(disp){REC.vstream=disp;tracks.push(...disp.getVideoTracks());if(S.hideRecWnd){$('#wRec').hidden=true;REC.hidWnd=true}}
-  else if(S.recMode==='av'){REC.vstream=out.captureStream(S.fps);tracks.push(...REC.vstream.getVideoTracks())}
+  if(REC.state!=='arming'){recCleanup();return}
+  if(S.countdown>0){REC.state='count';updateRecUI();for(let n=S.countdown;n>0;n--){REC.count=n;beep(n===1?1320:880);await sleep(1000);if(REC.state!=='count'){recCleanup();return}}}
+  const tracks=[];REC.src=disp?'app':'cam';REC.frame=S.frame;
+  if(S.recMode==='av'){
+    if(disp){REC.comp=startTabCompositor(disp);tracks.push(...REC.comp.stream.getVideoTracks());if(S.hideRecWnd){$('#wRec').hidden=true;REC.hidWnd=true}}
+    else{REC.vstream=out.captureStream(S.fps);tracks.push(...REC.vstream.getVideoTracks())}
+  }
   tracks.push(...A.recDest.stream.getAudioTracks());
-  const opts={audioBitsPerSecond:S.abr*1000};if(S.recMode==='av')opts.videoBitsPerSecond=S.vbr*1e6;if(mime)opts.mimeType=mime;
-  let r;try{r=new MediaRecorder(new MediaStream(tracks),opts)}catch(e){try{r=new MediaRecorder(new MediaStream(tracks))}catch(e2){REC.state='idle';updateRecUI();status('Recording couldn’t start: '+e2.message);return}}
+  let r;try{r=makeRecorder(new MediaStream(tracks),mime)}catch(e){fail('Recording couldn’t start: '+((e&&e.message)||e));return}
   REC.chunks=[];REC.bytes=0;REC.mode=S.recMode;
   r.ondataavailable=e=>{if(e.data&&e.data.size){REC.chunks.push(e.data);REC.bytes+=e.data.size}};
   r.onstop=finishTake;r.onerror=e=>status('Recording error: '+((e.error&&e.error.message)||'unknown'));
-  try{r.start(1000)}catch(e){REC.state='idle';if(disp)disp.getTracks().forEach(t=>t.stop());if(REC.hidWnd){REC.hidWnd=false;applyPanels()}updateRecUI();status('Recording couldn’t start: '+e.message);return}
-  REC.rec=r;REC.mime=r.mimeType||mime;REC.acc=0;REC.seg=performance.now();REC.state='rec';beep(1760);
-  status(`Recording ${S.recMode==='av'?(disp?'the whole app':'video'):'sound'}${MIC.stream?' with your mic':''}. Shift+R stops.`);updateRecUI();
+  r.onstart=()=>{if(REC.state==='rec'&&REC.acc===0)REC.seg=performance.now()};
+  try{r.start(1000)}catch(e){fail('Recording couldn’t start: '+e.message);return}
+  REC.rec=r;REC.mime=r.mimeType||mime;REC.acc=0;REC.seg=performance.now();REC.state='rec';REC.count=0;beep(1760);
+  status(`Recording ${S.recMode==='av'?(disp?'the whole app':'video')+' · '+S.frame+' '+recSize().join('×'):'sound'}${MIC.stream?' with your mic':''}. Shift+R stops.`);updateRecUI();
 }
-function recPause(){if(!REC.rec)return;if(REC.state==='rec'){REC.rec.pause();REC.acc+=performance.now()-REC.seg;REC.state='paused';status('Paused.')}else if(REC.state==='paused'){REC.rec.resume();REC.seg=performance.now();REC.state='rec';status('Recording.')}updateRecUI()}
-function recStop(){$('#studioQuickHud').hidden=true;
-  if(REC.state==='count'){REC.state='idle';REC.count=0;updateRecUI();status('Recording cancelled.');return}
+function recPause(){if(!REC.rec)return;if(REC.state==='rec'){try{REC.rec.pause()}catch(e){return}REC.acc+=performance.now()-REC.seg;REC.state='paused';status('Paused.')}else if(REC.state==='paused'){try{REC.rec.resume()}catch(e){return}REC.seg=performance.now();REC.state='rec';status('Recording.')}updateRecUI()}
+function recStop(){
+  if(REC.state==='count'||REC.state==='arming'){REC.state='idle';REC.count=0;recCleanup();updateRecUI();status('Recording cancelled.');return}
   if(!REC.rec)return;if(REC.state==='rec')REC.acc+=performance.now()-REC.seg;REC.state='stopping';try{REC.rec.stop()}catch(e){finishTake()}updateRecUI();
 }
-function finishTake(){
-  const mime=REC.mime||'video/webm';const blob=new Blob(REC.chunks,{type:mime.split(';')[0]});
-  if(REC.vstream){REC.vstream.getTracks().forEach(t=>t.stop());REC.vstream=null}
-  REC.rec=null;REC.state='idle';if(REC.hidWnd){REC.hidWnd=false;applyPanels()}
-  if(blob.size){takeN++;const d=new Date();const nm=`tnafm_${REC.mode==='audio'?'sound':REC.src==='app'?'app':'take'}${String(takeN).padStart(3,'0')}_${d.getFullYear()}${pad2(d.getMonth()+1)}${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}.${extOf(mime)}`;
-    const t={id:Date.now()+''+takeN,name:nm,blob,kind:REC.mode==='audio'?'audio':'video',dur:REC.acc,size:blob.size,mime};
+/* Chrome writes WebM without a Duration, so players can't show length or seek.
+   Insert Info/Duration (ms, TimecodeScale 1e6) into the EBML header. */
+async function fixWebmDuration(blob,ms){
+  try{
+    const head=new Uint8Array(await blob.slice(0,Math.min(blob.size,65536)).arrayBuffer());
+    const vint=i=>{const b=head[i];let len=1,m=0x80;while(len<=8&&!(b&m)){len++;m>>=1}if(len>8)return null;let v=b&(m-1),unk=v===m-1;for(let k=1;k<len;k++){v=v*256+head[i+k];if(head[i+k]!==255)unk=false}return {len,v,unk}};
+    const id=i=>{const b=head[i];const len=b&0x80?1:b&0x40?2:b&0x20?3:b&0x10?4:0;if(!len)return null;let v=0;for(let k=0;k<len;k++)v=v*256+head[i+k];return {len,v}};
+    let i=0;const e1=id(i);if(!e1||e1.v!==0x1A45DFA3)return blob;let sz=vint(i+e1.len);i+=e1.len+sz.len+sz.v;
+    const sg=id(i);if(!sg||sg.v!==0x18538067)return blob;const sgs=vint(i+sg.len);const segSizeAt=i+sg.len;let j=segSizeAt+sgs.len;
+    while(j<head.length-8){const c=id(j);if(!c)return blob;const cs=vint(j+c.len);if(!cs)return blob;
+      if(c.v===0x1549A966){const infoStart=j,bodyStart=j+c.len+cs.len,bodyEnd=bodyStart+cs.v;if(bodyEnd>head.length)return blob;
+        let k=bodyStart;while(k<bodyEnd){const ci=id(k);if(!ci)return blob;const cz=vint(k+ci.len);if(ci.v===0x4489)return blob;k+=ci.len+cz.len+cz.v}
+        const dur=new Uint8Array(11);dur[0]=0x44;dur[1]=0x89;dur[2]=0x88;new DataView(dur.buffer).setFloat64(3,ms);
+        const body=head.slice(bodyStart,bodyEnd);const nsz=body.length+dur.length;
+        const szb=new Uint8Array(8);szb[0]=0x01;let x=nsz;for(let q=7;q>=1;q--){szb[q]=x&255;x=Math.floor(x/256)}
+        const info=new Uint8Array(4+8+nsz);info.set([0x15,0x49,0xA9,0x66]);info.set(szb,4);info.set(body,12);info.set(dur,12+body.length);
+        const delta=info.length-(bodyEnd-infoStart);
+        const pre=head.slice(0,infoStart);
+        if(!sgs.unk){let ns=sgs.v+delta;if(ns>=Math.pow(2,7*sgs.len)-1)return blob;for(let q=sgs.len-1;q>=0;q--){pre[segSizeAt+q]=ns&255;ns=Math.floor(ns/256)}pre[segSizeAt]|=(0x80>>(sgs.len-1))}
+        return new Blob([pre,info,blob.slice(bodyEnd)],{type:blob.type});
+      }
+      if(c.v===0x1F43B675)return blob;j+=c.len+cs.len+(cs.unk?0:cs.v);if(cs.unk)return blob}
+  }catch(e){}
+  return blob;
+}
+function takeName(kind,ext){
+  const d=new Date();const stamp=`${d.getFullYear()}${pad2(d.getMonth()+1)}${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}${pad2(d.getSeconds())}`;
+  const shape=kind==='sound'?'':'_'+(REC.frame||S.frame).replace(':','x');
+  return `tnafm_${kind}${String(takeN).padStart(3,'0')}${shape}_${stamp}.${ext}`;
+}
+async function finishTake(){
+  const mime=REC.mime||(REC.mode==='audio'?'audio/webm':'video/webm');const dur=REC.acc;
+  let blob=new Blob(REC.chunks,{type:mime.split(';')[0]});REC.chunks=[];
+  recCleanup();
+  REC.rec=null;REC.state='idle';
+  if(blob.size){
+    if(/webm/i.test(mime))blob=await fixWebmDuration(blob,dur);
+    takeN++;const nm=takeName(REC.mode==='audio'?'sound':REC.src==='app'?'app':'take',extOf(mime));
+    const t={id:Date.now()+''+takeN,name:nm,blob,kind:REC.mode==='audio'?'audio':'video',dur,size:blob.size,mime,frame:REC.mode==='audio'?null:REC.frame};
     try{t.url=URL.createObjectURL(blob)}catch(e){}
     takes.unshift(t);selTake=t.id;renderTakes();status(`Saved ${nm} to Takes (${fmtSize(blob.size)}). Press Save to computer to keep it.`);$('#docName').textContent='- '+nm}
   else status('Nothing was recorded.');
@@ -6290,8 +6418,9 @@ function updateRecUI(){
   $('#recBtn').disabled=busy;$('#pauseBtn').disabled=!(st==='rec'||st==='paused');$('#stopBtn').disabled=!busy||st==='stopping';
   $('#pauseBtn').textContent=st==='paused'?'▶ Resume':'❚❚ Pause';
   $('#tbRec').innerHTML=busy?'<span class="sq"></span>Stop':'<span class="rdot"></span>Record';
-  $('#lcd').classList.toggle('on',st==='rec');$('#lcdSt').textContent=st==='rec'?'REC':st==='paused'?'PAUSE':st==='count'?'READY':'STBY';
+  $('#lcd').classList.toggle('on',st==='rec');$('#lcdSt').textContent=st==='rec'?'REC':st==='paused'?'PAUSE':st==='count'||st==='arming'?'READY':st==='stopping'?'SAVE':'STBY';
   $('#stRec').classList.toggle('rec',st==='rec');updateTools();
+  const fvb=$('#fvRecBtn');if(fvb){fvb.innerHTML=busy?'<span class="sq"></span>Stop':'<span class="rdot"></span>Rec';fvb.setAttribute('aria-label',busy?'Stop recording':'Record');fvb.disabled=st==='stopping';$('#fvPauseBtn').disabled=!(st==='rec'||st==='paused');$('#fvPauseBtn').textContent=st==='paused'?'▶':'❚❚';$('#fvTime').classList.toggle('on',st==='rec');$('#fvShape').textContent=S.recMode==='audio'?'sound only':S.frame+' · '+recSize().join('×')}
   const djRecBtn = document.getElementById('btnDJRecTape');
   if (djRecBtn) {
     if (st === 'rec' || st === 'count') {
@@ -6307,13 +6436,17 @@ function updateRecUI(){
   }
 }
 let lastClock='';
-function updateRecClock(){const s=(REC.state==='count'?'-0'+REC.count:tc(REC.elapsed()));if(s!==lastClock){lastClock=s;$('#lcdTime').textContent=s.startsWith('-')?'00:00:'+s.slice(1).padStart(2,'0'):s;$('#stRec').textContent='● '+(s.startsWith('-')?'00:00:00':s);const djRecBtn = document.getElementById('btnDJRecTape');if (djRecBtn && (REC.state === 'rec' || REC.state === 'count')){djRecBtn.textContent = '⏹ STOP (' + s + ')';}}}
+function updateRecClock(){const s=(REC.state==='count'?'-0'+REC.count:tc(REC.elapsed()));if(s!==lastClock){lastClock=s;$('#lcdTime').textContent=s.startsWith('-')?'00:00:'+s.slice(1).padStart(2,'0'):s;$('#stRec').textContent='● '+(s.startsWith('-')?'00:00:00':s);const fvt=$('#fvTime');if(fvt)fvt.textContent=$('#lcdTime').textContent;const djRecBtn = document.getElementById('btnDJRecTape');if (djRecBtn && (REC.state === 'rec' || REC.state === 'count')){djRecBtn.textContent = '⏹ STOP (' + s + ')';}}}
 $('#recBtn').addEventListener('click',()=>recStart());$('#pauseBtn').addEventListener('click',recPause);$('#stopBtn').addEventListener('click',recStop);
 $('#tbRec').addEventListener('click',()=>REC.state==='idle'?recStart():recStop());
+$('#fvRecBtn').addEventListener('click',()=>REC.state==='idle'?recStart():recStop());$('#fvPauseBtn').addEventListener('click',recPause);
 $('#snapBtn').addEventListener('click',snapshot);$('#recSetup').addEventListener('click',()=>openOptions('Recording'));
 $('#tbOpts').addEventListener('click',()=>openOptions());$('#helpBtn').addEventListener('click',()=>openDialog('dlgHelp'));
 $('#editPads').addEventListener('click',()=>setEdit(!editMode));
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&REC.state==='rec')status('Recording keeps going, but the picture may freeze while this tab is hidden.')});
+/* release the camera, mic and any shared tab when the page goes away (bfcache / tab close / mobile app switch) */
+window.addEventListener('pagehide',()=>{try{if(REC.rec&&REC.state!=='idle')REC.rec.stop()}catch(e){}recCleanup();micOff();if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;camOn=false}});
+try{Object.assign(window,{setSetting,ensureAudio,startCamera,stopCamera,micOn,micOff,recPause,recSize,fixWebmDuration,playSheetChord,MIC})}catch(_){}
 
 /* ---------- boot ---------- */
 ['key','scale','preset','filter','theme'].forEach(id=>{const el=document.getElementById('tb-'+id);if(el)el.innerHTML=optHTML(FIELDS[id].options(),S[id])});
@@ -6436,10 +6569,13 @@ const outCanvasEl = document.getElementById('out');
 if (outCanvasEl) {
   outCanvasEl.addEventListener('click', e => {
     if (!S.guidedMode || typeof teleprompterLines === 'undefined' || !teleprompterLines.length) return;
-    const rect = outCanvasEl.getBoundingClientRect();
+    const box = outCanvasEl.getBoundingClientRect();
+    /* object-fit:contain (Full Video) letterboxes the picture inside the element: map to the drawn area */
+    const fit = Math.min(box.width / outCanvasEl.width, box.height / outCanvasEl.height);
+    const rect = { left: box.left + (box.width - outCanvasEl.width * fit) / 2, top: box.top + (box.height - outCanvasEl.height * fit) / 2, width: outCanvasEl.width * fit, height: outCanvasEl.height * fit };
     const clickX = (e.clientX - rect.left) / rect.width * outCanvasEl.width;
     const clickY = (e.clientY - rect.top) / rect.height * outCanvasEl.height;
-    const u = outCanvasEl.height / 720;
+    const u = Math.min(outCanvasEl.width, outCanvasEl.height) / 720;
     const layout = (typeof getTeleprompterLayout === 'function') ? getTeleprompterLayout(outCanvasEl.width, outCanvasEl.height, u) : null;
 
     if (layout) {
