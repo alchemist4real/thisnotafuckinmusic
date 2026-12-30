@@ -481,6 +481,8 @@ textarea{width:100%;min-height:300px;resize:vertical;font-family:var(--font-mono
 .mods{display:grid;gap:3px;grid-template-columns:repeat(6,minmax(0,1fr))}
 @media (max-width:900px){.pal-in{flex-direction:column}.curbox{display:none}.slots{grid-template-columns:repeat(4,minmax(0,1fr))}.mods{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .slot{--c:var(--d1);--on:var(--on-dark);background:var(--face);box-shadow:var(--raised);padding:3px;display:flex;flex-direction:column;gap:2px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;min-width:0}
+/* an instrument surface: sliding a finger across pads must change chord, not scroll the page */
+.slots:not(.editing) .slot{touch-action:none;-webkit-touch-callout:none}
 .slot.press,.slot.active{box-shadow:var(--pressed)}
 .sw{background:var(--c);color:var(--on);border:1px solid var(--ink);padding:3px 5px 2px;display:flex;flex-direction:column;min-width:0;position:relative}
 .slot.active .sw{outline:2px solid var(--ink);outline-offset:-4px}
@@ -2165,15 +2167,19 @@ const Theory=(()=>{
     return landmarks[f.tip].y < landmarks[f.pip].y;
   }
 
-  function isThumbExtended(landmarks, handedness) {
+  /* thr (optional, ~0.55..1.25): how far the thumb tip must reach from the pinky
+     knuckle, in palm lengths, to count as "out". Stops a thumb tucked against the
+     index finger from reading as raised. Omit it for the plain direction test. */
+  function isThumbExtended(landmarks, handedness, thr) {
     if (!landmarks || landmarks.length < 5) return false;
     const thumbTip = landmarks[4];
     const thumbIp = landmarks[3];
-    if (handedness === "Right") {
-      return thumbTip.x > thumbIp.x;
-    } else {
-      return thumbTip.x < thumbIp.x;
-    }
+    const dirOk = handedness === "Right" ? thumbTip.x > thumbIp.x : thumbTip.x < thumbIp.x;
+    if (!dirOk || !thr || landmarks.length < 21) return dirOk;
+    const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    const palm = d(landmarks[0], landmarks[9]);
+    if (!(palm > 1e-4)) return dirOk;
+    return d(thumbTip, landmarks[17]) / palm >= thr;
   }
 
   function getHandHorizontalTilt(landmarks, handedness) {
@@ -2207,9 +2213,9 @@ const Theory=(()=>{
     }
   }
 
-  function classifyChord(landmarks, handedness) {
+  function classifyChord(landmarks, handedness, thumbThr) {
     if (!landmarks || landmarks.length < 21) return null;
-    const thumb = isThumbExtended(landmarks, handedness);
+    const thumb = isThumbExtended(landmarks, handedness, thumbThr);
     const index = isFingerExtended(landmarks, "index");
     const middle = isFingerExtended(landmarks, "middle");
     const ring = isFingerExtended(landmarks, "ring");
@@ -2282,13 +2288,16 @@ const Theory=(()=>{
     }
     return stableChordState;
   }
+  function resetChordStabilizer() {
+    stableChordState = null; candidateChordState = null; candidateChordSince = 0; lastChordSeenValidTime = 0;
+  }
 
   return {
     NOTE_S, NOTE_F, Q, SCALES, INT, TUNINGS, mod12, parseChord, chordName, keyFlats, scalePcs, diatonic,
     buildSlots, romanOf, applyMod, voiceChord, shapes, names,
     MAJOR_SCALE, KEY_TONICS, DEGREE_SEMITONES, NUMERAL_TO_DEGREE, getDegreeFreq, getChordTones, getSolidNotes,
     getChordName, getFullChordName, isFingerExtended, isThumbExtended, getHandHorizontalTilt, classifyChord,
-    getRightHandQualityIndex, getVolumeFromHeight, stabilizeChordState
+    getRightHandQualityIndex, getVolumeFromHeight, stabilizeChordState, resetChordStabilizer
   };
 })();
 </script>
@@ -2410,11 +2419,12 @@ function ensureAudio(){
   if(!A.ctx){
     const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
     const ctx=new C({latencyHint:'interactive'});A.ctx=ctx;
-    A.bus=ctx.createGain();A.tone=ctx.createBiquadFilter();A.tone.type='lowpass';A.tone.frequency.value=18000;A.tone.Q.value=.5;
+    A.bus=ctx.createGain();A.expr=ctx.createGain();A.tone=ctx.createBiquadFilter();A.tone.type='lowpass';A.tone.frequency.value=18000;A.tone.Q.value=.5;
     A.dry=ctx.createGain();A.wet=ctx.createGain();A.conv=ctx.createConvolver();A.conv.buffer=impulse(ctx,2.8);
     A.comp=ctx.createDynamicsCompressor();A.comp.threshold.value=-14;A.comp.ratio.value=4;A.comp.attack.value=.005;A.comp.release.value=.2;
     A.master=ctx.createGain();A.an=ctx.createAnalyser();A.an.fftSize=1024;
-    A.bus.connect(A.tone);A.tone.connect(A.dry);A.tone.connect(A.conv);A.conv.connect(A.wet);A.dry.connect(A.comp);A.wet.connect(A.comp);A.comp.connect(A.master);A.master.connect(A.an);A.an.connect(ctx.destination);
+    /* synth voices -> bus -> expr (hand-height volume, synth only) -> tone (tilt filter) */
+    A.bus.connect(A.expr);A.expr.connect(A.tone);A.tone.connect(A.dry);A.tone.connect(A.conv);A.conv.connect(A.wet);A.dry.connect(A.comp);A.wet.connect(A.comp);A.comp.connect(A.master);A.master.connect(A.an);A.an.connect(ctx.destination);
     /* isolated synth limiter */
     A.synthLim=ctx.createDynamicsCompressor();A.synthLim.threshold.value=-4;A.synthLim.ratio.value=8;A.synthLim.attack.value=.005;A.synthLim.release.value=.1;
     /* studio vocal preamp */
@@ -2429,12 +2439,18 @@ function ensureAudio(){
     A.master.connect(A.synthLim);A.synthLim.connect(A.appRec);A.appRec.connect(A.appAn);A.appRec.connect(A.recBus);
     routeLimiter();applyAudio();A.data=new Uint8Array(A.an.fftSize);A.fdata=new Float32Array(1024);
   }
-  if(A.ctx.state==='suspended')A.ctx.resume();
+  /* 'interrupted' is what iOS Safari reports after a call / Siri / lock screen */
+  if(A.ctx.state!=='running'&&A.ctx.state!=='closed'){const p=A.ctx.resume();if(p&&p.catch)p.catch(()=>{})}
 }
+/* Mobile browsers only let audio start inside a user gesture: unlock on the first touch/key anywhere,
+   and again whenever the context was suspended behind our back (tab switch, phone call). */
+['pointerdown','touchend','keydown','click'].forEach(ev=>document.addEventListener(ev,()=>{if(!A.ctx||A.ctx.state!=='running')ensureAudio()},{capture:true,passive:true}));
 
-function updateFilterSweep(tiltFactor) {
+function updateFilterSweep(tiltFactor, height01) {
   if (!A.tone || !A.ctx) return;
-  const baseFreq = Math.min(18000, 18000 * (S.tone || 1));
+  let baseFreq = Math.min(18000, 18000 * (S.tone || 1));
+  /* Options -> Tracking -> right-hand height = Brightness: low hand = dark, high hand = open */
+  if (S.heightMode === 'tone' && height01 != null) baseFreq = Math.max(250, baseFreq * (0.04 + 0.96 * height01 * height01));
   let targetFrequency = baseFreq;
   let targetQ = 0.5;
   if (tiltFactor < 0) {
@@ -2450,17 +2466,22 @@ function updateFilterSweep(tiltFactor) {
   A.tone.Q.setTargetAtTime(targetQ, now, 0.04);
 }
 
+/* hand-height expression volume for the synth only (the master fader stays S.volume, DJ decks untouched) */
 function setVolume(volume01) {
-  if (!A.ctx || !A.master) return;
-  const clamped = Math.max(0, Math.min(1, volume01));
-  A.master.gain.setTargetAtTime(clamped * S.volume * 0.9, A.ctx.currentTime, 0.03);
+  if (!A.ctx || !A.expr) return;
+  const clamped = Math.max(0, Math.min(1, +volume01 || 0));
+  if (A._exprLast === clamped) return;
+  A._exprLast = clamped;
+  A.expr.gain.setTargetAtTime(clamped, A.ctx.currentTime, 0.03);
 }
+/* back to neutral: full expression volume, filter wide open */
+function resetExpression(){if(!A.ctx)return;setVolume(1);updateFilterSweep(0)}
 
 function routeLimiter(){try{A.recBus.disconnect();A.lim.disconnect()}catch(e){}if(S.limiter){A.recBus.connect(A.lim);A.lim.connect(A.recDest)}else A.recBus.connect(A.recDest)}
 function impulse(ctx,sec){const len=Math.floor(ctx.sampleRate*sec);const b=ctx.createBuffer(2,len,ctx.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2)}return b}
 function applyAudio(){if(!A.ctx)return;const t=A.ctx.currentTime;A.master.gain.setTargetAtTime(S.volume*.9,t,.05);A.wet.gain.setTargetAtTime(S.reverb*.9,t,.05);A.dry.gain.setTargetAtTime(1-S.reverb*.35,t,.05);A.appRec.gain.setTargetAtTime(S.appGain,t,.05);A.micGain.gain.setTargetAtTime(S.micGain,t,.05);A.monitor.gain.setTargetAtTime(S.monitor?1:0,t,.05)}
 
-function noteOn(midi, t){
+function noteOn(midi, t, vel){
   const ctx=A.ctx, p=PRESETS[S.preset]||PRESETS.warm;
   const f0 = typeof midi === 'number' && midi > 130 ? midi : 440 * Math.pow(2, ((midi || 60) - 69) / 12);
   const at = Math.max(.002, +S.attack), rl = Math.max(.03, +S.release);
@@ -2498,13 +2519,17 @@ function noteOn(midi, t){
 
   fl.connect(vca);
   vca.connect(A.bus);
-  const pk = .2;
+  /* free the voice's graph as soon as its oscillators have finished */
+  if (nodes[0]) nodes[0].onended = () => { try { vca.disconnect(); fl.disconnect(); } catch (e) {} };
+  const pk = .2 * (vel == null ? 1 : Math.max(.05, Math.min(1.3, vel)));
   vca.gain.linearRampToValueAtTime(pk, t + at);
   vca.gain.setTargetAtTime(pk * p.s, t + at, p.dc / 3);
   let done = false;
   return {
     t0: t,
-    stop(at2, now) {
+    get done() { return done; },
+    /* at2: when; now: cut from the current level (immediate stops); tc: optional damping time constant */
+    stop(at2, now, tc) {
       if (done) return;
       done = true;
       const tt = Math.max(at2, ctx.currentTime);
@@ -2512,8 +2537,9 @@ function noteOn(midi, t){
         vca.gain.cancelScheduledValues(tt);
         vca.gain.setValueAtTime(vca.gain.value, tt);
       }
-      vca.gain.setTargetAtTime(0, Math.max(tt, t), rl / 4);
-      const end = Math.max(tt, t) + rl * 1.8 + .05;
+      const k = tc ? Math.min(tc, rl / 4) : rl / 4;
+      vca.gain.setTargetAtTime(0, Math.max(tt, t), k);
+      const end = Math.max(tt, t) + k * 7.2 + .05;
       nodes.forEach(n => { try { n.stop(end); } catch (e) {} });
     }
   };
@@ -2542,7 +2568,9 @@ const GENJRENG_PATTERNS = {
   reggae: ['-', 'U', '-', 'U', '-', 'U', '-', 'U'],
   fast: ['D', 'U', 'D', 'U', 'D', 'U', 'D', 'U']
 };
-let genjrengSeq = { timer: null, step: 0, chordNotes: null };
+/* sample-accurate look-ahead sequencer (same idea as the arpeggiator): strokes are scheduled on the
+   AudioContext clock, so the groove does not wobble when the main thread is busy with tracking */
+let genjrengSeq = { timer: null, step: 0, chordNotes: null, next: 0 };
 
 function playChuk(t) {
   if (!A.ctx) return;
@@ -2552,46 +2580,50 @@ function playChuk(t) {
   for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.006));
   const src = ctx.createBufferSource(); src.buffer = buf;
   const flt = ctx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = 850; flt.Q.value = 1.8;
-  const g = ctx.createGain(); g.gain.value = 0.5 * S.volume;
+  const g = ctx.createGain(); g.gain.value = 0.5;
   src.connect(flt); flt.connect(g); g.connect(A.bus);
+  src.onended = () => { try { g.disconnect(); } catch (e) {} };
   src.start(t);
 }
 
-function playGenjrengStroke(strokeType, notes) {
+/* one strum stroke at time t: D = low->high, U = high->low on the top strings, X = muted chuk, - = let ring */
+function playGenjrengStroke(strokeType, notes, t, step) {
   if (!A.ctx || !notes || !notes.length) return;
-  const t = A.ctx.currentTime + 0.005;
-  if (strokeType === 'X') {
-    playChuk(t);
-    return;
-  }
+  if (t == null) t = A.ctx.currentTime + 0.005;
   if (strokeType === '-') return;
-  releaseAll();
+  /* re-striking (or palm-muting) damps whatever is still ringing, exactly at the stroke */
+  const damp = strokeType === 'X' ? 0.012 : 0.05;
+  voices.forEach(v => v.stop(t, false, damp));
+  voices = [];
+  if (strokeType === 'X') { playChuk(t); setLive(true); return; }
   let order = [...notes].sort((a, b) => a - b);
   const isUp = strokeType === 'U';
-  if (isUp) order.reverse();
-  const gap = isUp ? 0.018 : 0.026;
-  order.forEach((n, i) => {
-    const v = noteOn(n, t + i * gap);
-    voices.push(v);
-  });
+  if (isUp) { order.reverse(); if (order.length > 3) order = order.slice(0, order.length - 1); }
+  const gap = isUp ? 0.014 : 0.022;
+  const accent = isUp ? 0.72 : (step == null || step % 2 === 0 ? 1 : 0.84);
+  order.forEach((n, i) => voices.push(noteOn(n, t + i * gap, accent * (1 - i * 0.03))));
   setLive(true);
 }
 
+function genjrengPattern() { return GENJRENG_PATTERNS[S.genjreng] || GENJRENG_PATTERNS.pop; }
+function genjrengTick() {
+  const g = genjrengSeq;
+  if (!g.chordNotes || !A.ctx) return;
+  const pat = genjrengPattern(), stepDur = 60 / S.bpm / 2;
+  if (g.next < A.ctx.currentTime - 0.25) g.next = A.ctx.currentTime + 0.01; /* tab was throttled: don't burst */
+  while (g.next < A.ctx.currentTime + 0.1) {
+    playGenjrengStroke(pat[g.step % pat.length], g.chordNotes, g.next, g.step);
+    g.step++; g.next += stepDur;
+  }
+}
 function startGenjrengSeq(notes) {
   stopGenjrengSeq();
-  if (!S.genjrengOn || !notes || !notes.length) return;
+  if (!S.genjrengOn || !notes || !notes.length || !A.ctx) return;
   genjrengSeq.chordNotes = notes;
   genjrengSeq.step = 0;
-  const pat = GENJRENG_PATTERNS[S.genjreng] || GENJRENG_PATTERNS.pop;
-  const intervalMs = Math.round((60000 / S.bpm) / 2);
-  const tick = () => {
-    if (!genjrengSeq.chordNotes) return;
-    const stroke = pat[genjrengSeq.step % pat.length];
-    playGenjrengStroke(stroke, genjrengSeq.chordNotes);
-    genjrengSeq.step++;
-  };
-  tick();
-  genjrengSeq.timer = setInterval(tick, intervalMs);
+  genjrengSeq.next = A.ctx.currentTime + 0.012;
+  genjrengTick();
+  genjrengSeq.timer = setInterval(genjrengTick, 25);
 }
 
 function stopGenjrengSeq() {
@@ -2602,10 +2634,47 @@ function stopGenjrengSeq() {
   genjrengSeq.chordNotes = null;
 }
 
+/* air strum: a stroke played by hand, now. The running pattern re-anchors behind it so they don't clash. */
+function genjrengAirStroke(dir) {
+  if (!A.ctx) return;
+  const notes = genjrengSeq.chordNotes || (voices.length && lastInfo ? lastInfo.notes : null);
+  if (!notes) return;
+  const t = A.ctx.currentTime + 0.005;
+  playGenjrengStroke(dir, notes, t);
+  if (genjrengSeq.timer) {
+    const stepDur = 60 / S.bpm / 2;
+    genjrengSeq.next = t + stepDur;
+    /* continue on the pattern step that follows this kind of stroke */
+    if (dir === 'D' && genjrengSeq.step % 2 === 1) genjrengSeq.step++;
+    else if (dir === 'U' && genjrengSeq.step % 2 === 0) genjrengSeq.step++;
+  }
+}
+let airStrum = { prevY: null, prevT: 0, armed: true, lastT: 0, lastDir: null };
+function trackAirStrum(lm, now) {
+  if (!lm || !lm[0]) { airStrum.prevY = null; airStrum.armed = true; return; }
+  const y = lm[0].y;
+  if (airStrum.prevY == null) { airStrum.prevY = y; airStrum.prevT = now; return; }
+  const dt = Math.max(1, now - airStrum.prevT) / 1000;
+  const vy = (y - airStrum.prevY) / dt; /* frame heights per second, + = moving down */
+  airStrum.prevY = y; airStrum.prevT = now;
+  const FIRE = 2.2, REARM = 0.8;
+  if (Math.abs(vy) < REARM) { airStrum.armed = true; return; }
+  if (Math.abs(vy) < FIRE) return;
+  const dir = vy > 0 ? 'D' : 'U';
+  /* one stroke per swing: fire once, then wait for the hand to slow down or reverse */
+  if (!airStrum.armed && dir === airStrum.lastDir) return;
+  if (now - airStrum.lastT < 90) return;
+  airStrum.armed = false; airStrum.lastDir = dir; airStrum.lastT = now;
+  genjrengAirStroke(dir);
+}
+
 function playNotes(notes){
   ensureAudio();if(!A.ctx||!notes||!notes.length)return;
   if(S.genjrengOn){
+    releaseAll();
     startGenjrengSeq(notes);
+    setLive(true);
+    if(S.playMode==='trigger')ringT=setTimeout(()=>{releaseAll();markActive(null)},S.ring*1000);
     return;
   }
   releaseAll();
@@ -2619,6 +2688,7 @@ function playNotes(notes){
     const tick=()=>{
       if(!arp)return;
       const step=60/S.bpm/2;
+      if(arp.next<A.ctx.currentTime-.25)arp.next=A.ctx.currentTime+.01;
       while(arp.next<A.ctx.currentTime+.12){
         const v=noteOn(arp.seq[arp.i%arp.seq.length],arp.next);
         v.stop(arp.next+step*.92,false);
@@ -2656,12 +2726,48 @@ let activeThumbDown=false;
 
 function slotChord(i){return T.parseChord(S.slots[i])||{root:0,q:'',bass:null}}
 function applyMod(c,mod){return mod==='triad'?c:T.applyMod(c,mod,T.scalePcs(S.key,S.scale))}
-function currentMod(){
-  if(manual.keyMod)return manual.keyMod;
-  if(manual.latch)return manual.latch;
-  if(camOn&&activeQualityIndex)return activeQualityIndex===1?'triad':activeQualityIndex===2?'inversion':activeQualityIndex===3?'seventh':'dominant';
-  return manual.qualityIndex===2?'inversion':manual.qualityIndex===3?'seventh':manual.qualityIndex===4?'dominant':'triad';
+const QMOD=['triad','triad','inversion','seventh','dominant'];
+const isMinorQ=q=>/^m(?!aj)/.test(q||'')||String(q||'').startsWith('dim');
+/* The pads are the single source of harmony: pads, keys 1-7 and the camera all play the chord written
+   on the pad, then shape it. qIdx 1 = as written, 2 = 1st inversion (3rd in the bass), 3 = diatonic 7th,
+   4 = dom7 (major) / dim7 (minor). flip swaps major <-> minor (Maj↔min button, Y key, left-wrist tilt). */
+function resolveChord(slot,qIdx,flip){
+  let c=slotChord(slot);
+  if(flip)c=T.applyMod(c,'flip',T.scalePcs(S.key,S.scale));
+  const minor=isMinorQ(c.q);
+  if(qIdx===2){const ints=T.Q[c.q]||T.Q[''];const b=T.mod12(c.root+(ints[1]!=null?ints[1]:4));c={...c,bass:b===c.root?null:b}}
+  else if(qIdx===3)c=applyMod(c,'seventh');
+  else if(qIdx===4)c={...c,q:minor?'dim7':'7'};
+  return {chord:c,minor};
 }
+/* what the keyboard / mod buttons currently ask for */
+function manualState(){
+  const m=manual.keyMod||manual.latch;
+  let qIdx=manual.qualityIndex||1;
+  if(m==='inversion')qIdx=2;else if(m==='seventh')qIdx=3;else if(m==='dominant')qIdx=4;else if(m==='triad')qIdx=1;
+  const thumb=manual.keyMod==='octave'||manual.latch==='octave'||manual.thumbDown;
+  const flip=(manual.mode==='minor')!==(manual.keyMod==='mode');
+  return {qIdx,thumb,flip};
+}
+function currentMod(){return QMOD[manualState().qIdx]}
+const clampOct=o=>Math.max(-2,Math.min(2,o));
+
+/* held pads / keys / touches: the most recent one sounds; letting go falls back to one still held */
+const heldSlots=[];
+function pressSlot(slot,src){
+  for(let i=heldSlots.length-1;i>=0;i--)if(heldSlots[i].src===src)heldSlots.splice(i,1);
+  heldSlots.push({slot,src});manual.slot=slot;decide();
+}
+function releaseSlot(src){
+  const n=heldSlots.length;
+  for(let i=heldSlots.length-1;i>=0;i--)if(heldSlots[i].src===src)heldSlots.splice(i,1);
+  if(n===heldSlots.length)return;
+  const top=heldSlots[heldSlots.length-1];manual.slot=top?top.slot:null;decide();
+}
+function releaseAllHeld(){heldSlots.length=0;manual.slot=null;manual.keyMod=null;sheetHeld=null;decide();if(curKey!==null&&!camOn){releaseAll();markActive(null);curKey=null}updateMods()}
+let sheetHeld=null;
+/* manual input (pad, key, sheet chord) has priority over the camera while it is held */
+const manualBusy=()=>manual.slot!=null||sheetHeld!=null;
 
 function playChord(c,slot,mod,oct){
   const r=T.voiceChord(c,{register:S.register,oct:oct||0,voicing:S.voicing,voiceLead:S.voiceLead,addBass:S.addBass},prevVoicing);
@@ -2679,44 +2785,39 @@ function playChord(c,slot,mod,oct){
   }
 }
 
-function decide(){
-  if(camOn)return;
-  const slot=manual.slot;
-  if(slot==null){if(curKey!==null){if(S.playMode==='hold'){releaseAll();markActive(null)}curKey=null}return}
-  if(slot===-1){if(curKey!=='mute'){releaseAll();markActive(null);curKey='mute'}return}
-
-  const hasOctMod = manual.keyMod==='octave' || manual.latch==='octave' || manual.thumbDown;
-  const hasModeMod = manual.keyMod==='mode' || manual.latch==='mode';
-  const isMaj = hasModeMod ? (manual.mode === 'minor') : (manual.mode !== 'minor');
-  const oct = Math.max(-2, Math.min(2, manual.oct + (hasOctMod ? -1 : 0)));
-
-  let qIdx = manual.qualityIndex || 1;
-  const activeM = manual.keyMod || manual.latch;
-  if(activeM==='inversion') qIdx = 2;
-  else if(activeM==='seventh') qIdx = 3;
-  else if(activeM==='dominant') qIdx = 4;
-  else if(activeM==='triad') qIdx = 1;
-
-  const roman = ['I','II','III','IV','V','VI','VII'][slot] || 'I';
-  const chName = T.getFullChordName(roman, isMaj, qIdx, currentKeyName());
-  const mod = qIdx === 1 ? 'triad' : qIdx === 2 ? 'inversion' : qIdx === 3 ? 'seventh' : 'dominant';
-  const key = slot + '|' + qIdx + '|' + oct + '|' + isMaj;
-  if(key===curKey)return;
-  curKey=key;
-
-  activeChordNumeral = roman;
-  activeMajorMode = isMaj;
-  activeQualityIndex = qIdx;
-  activeThumbDown = hasOctMod;
-
-  const parsed = T.parseChord(chName) || slotChord(slot);
-  playChord(parsed, slot, mod, oct);
-  setVolume(1);
+/* play pad `slot` shaped by (qIdx, flip, thumb); keeps the display state (active*) in sync */
+function playSlot(slot,qIdx,flip,thumb,oct){
+  const r=resolveChord(slot,qIdx,flip);
+  activeChordNumeral=['I','II','III','IV','V','VI','VII'][slot]||'I';
+  activeQualityIndex=qIdx;activeThumbDown=!!thumb;activeMajorMode=!r.minor;
+  playChord(r.chord,slot,QMOD[qIdx],oct);
 }
 
+function decide(){
+  const slot=manual.slot;
+  if(slot==null){
+    /* release what manual input started; with the camera on, a camera chord is left alone */
+    if(curKey!==null&&(!camOn||String(curKey).startsWith('m|'))){if(S.playMode==='hold'){releaseAll();markActive(null)}curKey=null}
+    return;
+  }
+  if(slot===-1){if(curKey!=='m|mute'){releaseAll();markActive(null);curKey='m|mute'}return}
+  const st=manualState();
+  const oct=clampOct(manual.oct+(st.thumb?-1:0));
+  const key='m|'+slot+'|'+st.qIdx+'|'+oct+'|'+st.flip+'|'+S.slots[slot];
+  if(key===curKey)return;
+  curKey=key;
+  playSlot(slot,st.qIdx,st.flip,st.thumb,oct);
+  setVolume(1);
+  updateMods();
+}
+
+/* after a mod / octave change with nothing held: let the last pad ring once with the new shape */
 function replayLast(){
-  if(!lastInfo||lastInfo.slot==null)return;
-  curKey=null;decide();
+  if(!lastInfo||lastInfo.slot==null||lastInfo.slot<0||camOn)return;
+  const st=manualState();
+  playSlot(lastInfo.slot,st.qIdx,st.flip,st.thumb,clampOct(manual.oct+(st.thumb?-1:0)));
+  setVolume(1);curKey=null;
+  if(S.playMode==='hold'){clearTimeout(ringT);ringT=setTimeout(()=>{if(manual.slot==null&&curKey===null){releaseAll();markActive(null)}},Math.min(S.ring,1.5)*1000)}
 }
 
 /* ---------- colours ---------- */
@@ -2740,13 +2841,26 @@ function buildPads(){
   const m=document.createElement('div');m.className='slot mute';m.dataset.i='-1';
   m.innerHTML=`<div class="sw"><span class="bigname">Mute</span><span class="roman">Stop</span><span class="slot-notes">silence</span></div><div class="slot-meta"><span class="glyph">${glyph([0,0,0,0,0],26,19)}</span><span class="how">Fist</span><span class="key">Spc</span></div>`;
   wrap.appendChild(m);
+  /* every finger / mouse button is its own held "voice"; sliding a finger across pads changes chord */
   wrap.addEventListener('pointerdown',e=>{
     const el=e.target.closest('.slot');if(!el||e.button>0)return;if(editMode&&e.target.closest('.slot-in'))return;
-    ensureAudio();e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}
-    el.classList.add('press');manual.slot=+el.dataset.i;decide();
-    const up=()=>{el.classList.remove('press');if(manual.slot===+el.dataset.i){manual.slot=null;decide()}el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up)};
-    el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+    ensureAudio();e.preventDefault();try{wrap.setPointerCapture(e.pointerId)}catch(_){}
+    const src='p'+e.pointerId;let cur=el;
+    el.classList.add('press');pressSlot(+el.dataset.i,src);
+    const move=ev=>{
+      if(ev.pointerId!==e.pointerId||editMode)return;
+      const hit=document.elementFromPoint(ev.clientX,ev.clientY);const nx=hit&&hit.closest&&hit.closest('#slots .slot');
+      if(!nx||nx===cur)return;
+      cur.classList.remove('press');cur=nx;cur.classList.add('press');pressSlot(+nx.dataset.i,src);
+    };
+    const up=ev=>{
+      if(ev.pointerId!==e.pointerId)return;
+      cur.classList.remove('press');releaseSlot(src);
+      wrap.removeEventListener('pointermove',move);wrap.removeEventListener('pointerup',up);wrap.removeEventListener('pointercancel',up);wrap.removeEventListener('lostpointercapture',up);
+    };
+    wrap.addEventListener('pointermove',move);wrap.addEventListener('pointerup',up);wrap.addEventListener('pointercancel',up);wrap.addEventListener('lostpointercapture',up);
   });
+  wrap.addEventListener('contextmenu',e=>{if(!editMode)e.preventDefault()});
   wrap.addEventListener('input',e=>{
     const inp=e.target.closest('.slot-in');if(!inp)return;const i=+inp.closest('.slot').dataset.i;
     const c=T.parseChord(inp.value);inp.classList.toggle('bad',!c&&inp.value.trim()!=='');
@@ -2755,7 +2869,7 @@ function buildPads(){
   wrap.addEventListener('focusout',e=>{const inp=e.target.closest('.slot-in');if(!inp)return;const i=+inp.closest('.slot').dataset.i;const c=T.parseChord(S.slots[i]);if(c)S.slots[i]=T.chordName(c,flats());inp.classList.remove('bad');updatePads(i);renderSheet()});
   wrap.addEventListener('keydown',e=>{if(e.target.closest('.slot-in')&&e.key==='Enter')e.target.blur()});
 }
-function setEdit(on){editMode=on;document.querySelectorAll('.slot-in').forEach(i=>i.readOnly=!on);$('#editPads').setAttribute('aria-pressed',String(on));$('#editPads').textContent=on?'Done editing':'Edit chords';if(on){const f=$('#slot-0');f.focus();f.select();status('Type any chord name into a pad, like Fm, G7/B or Cmaj9. Press Done editing when finished.')}else status('Pads saved.')}
+function setEdit(on){editMode=on;$('#slots').classList.toggle('editing',on);document.querySelectorAll('.slot-in').forEach(i=>i.readOnly=!on);$('#editPads').setAttribute('aria-pressed',String(on));$('#editPads').textContent=on?'Done editing':'Edit chords';if(on){const f=$('#slot-0');f.focus();f.select();status('Type any chord name into a pad, like Fm, G7/B or Cmaj9. Press Done editing when finished.')}else status('Pads saved.')}
 function updatePads(only){
   const fl=flats();
   document.querySelectorAll('.slot[data-i]').forEach(el=>{
@@ -2765,8 +2879,10 @@ function updatePads(only){
     el.querySelector('.roman').textContent=c?T.romanOf(c,S.key):'?';
     el.querySelector('.slot-notes').textContent=c?(T.Q[c.q]||[]).map(x=>disp(T.names(fl)[T.mod12(c.root+x)])).join(' '):'unknown';
   });
+  updateGestureGuide();
 }
-function markActive(slot){document.querySelectorAll('.slot').forEach(el=>el.classList.toggle('active',slot!=null&&+el.dataset.i===slot))}
+let markCache;
+function markActive(slot){if(slot===markCache)return;markCache=slot;document.querySelectorAll('.slot').forEach(el=>el.classList.toggle('active',slot!=null&&+el.dataset.i===slot))}
 function buildMods(){
   const w=$('#mods');
   w.innerHTML=MODS.map(m=>`<button type="button" class="mod" data-mod="${m.id}" aria-pressed="false"><span class="glyph">${glyph(m.pat,26,19)}</span><span><b>${m.label}</b><small>${m.how}</small></span>${m.key?`<span class="key">${m.key}</span>`:''}</button>`).join('');
@@ -2778,27 +2894,39 @@ function buildMods(){
       manual.thumbDown = !manual.thumbDown;
     } else if(id==='mode'){
       manual.mode = manual.mode === 'minor' ? 'major' : 'minor';
+    } else if(manual.latch===id){
+      /* second click un-latches and goes back to the plain triad */
+      manual.latch=null;manual.qualityIndex=1;
     } else {
       manual.qualityIndex = id==='inversion'?2:id==='seventh'?3:id==='dominant'?4:1;
-      manual.latch = (manual.latch===id) ? null : id;
+      manual.latch = id==='triad' ? null : id;
     }
     updateMods();
-    if(manual.slot==null&&!camOn)replayLast();else decide();
+    if(manual.slot==null&&!camOn)replayLast();else{curKey=camOn&&!manualBusy()?null:curKey;decide()}
   });
 }
+let modsCache='';
 function updateMods(){
+  /* camera driving: show what the hands do; otherwise show what the keys / buttons will play */
+  const camDriving=camOn&&!manualBusy()&&activeChordNumeral!=null;
+  const st=manualState();
+  const q=camDriving?activeQualityIndex:st.qIdx;
+  const thumb=camDriving?activeThumbDown:st.thumb;
+  const flip=camDriving?!activeMajorMode:st.flip;
+  const sig=q+'|'+thumb+'|'+flip+'|'+manual.latch+'|'+activeMajorMode+'|'+activeQualityIndex+'|'+manual.thumbDown+'|'+manual.mode;
+  if(sig===modsCache)return;modsCache=sig;
   document.querySelectorAll('.mod').forEach(b=>{
     const mId=b.dataset.mod;
     let isLit = false;
-    if(mId==='octave') isLit = activeThumbDown || manual.thumbDown;
-    else if(mId==='mode') isLit = !activeMajorMode || manual.mode==='minor';
-    else if(mId==='triad') isLit = activeQualityIndex===1 && !manual.latch;
-    else if(mId==='inversion') isLit = activeQualityIndex===2;
-    else if(mId==='seventh') isLit = activeQualityIndex===3;
-    else if(mId==='dominant') isLit = activeQualityIndex===4;
+    if(mId==='octave') isLit = thumb;
+    else if(mId==='mode') isLit = camDriving ? !activeMajorMode : st.flip;
+    else if(mId==='triad') isLit = q<=1;
+    else if(mId==='inversion') isLit = q===2;
+    else if(mId==='seventh') isLit = q===3;
+    else if(mId==='dominant') isLit = q===4;
     b.classList.toggle('on',!!isLit);
     b.classList.toggle('latched',manual.latch===mId);
-    b.setAttribute('aria-pressed',String(manual.latch===mId));
+    b.setAttribute('aria-pressed',String(manual.latch===mId||(mId==='octave'&&manual.thumbDown)||(mId==='mode'&&manual.mode==='minor')));
   });
   const qualStr = activeMajorMode ? MAJOR_LABELS[activeQualityIndex] : MINOR_LABELS[activeQualityIndex];
   $('#curBg').textContent=qualStr || 'Triad';
@@ -2869,7 +2997,7 @@ function setLive(on){$('#wChord').dataset.live=on?'1':'0';highlightSheet()}
 /* ---------- history ---------- */
 let hist=[];
 function pushHistory(info){hist.unshift({name:T.chordName(info.chord,flats()),slot:info.slot});hist=hist.slice(0,32);renderHistory()}
-function renderHistory(){const h=$('#history');h.innerHTML=hist.length?hist.map(x=>`<span class="hchip" style="--c:${slotColor(x.slot)};--on:${slotOn(x.slot)}">${disp(x.name)}</span>`).join(''):'<span class="hist-empty">Your chords line up here as you play.</span>'}
+function renderHistory(){const h=$('#history');h.innerHTML=hist.length?hist.map(x=>`<button type="button" class="hchip" data-chord="${esc(x.name)}" title="Play ${esc(disp(x.name))} again" style="--c:${slotColor(x.slot)};--on:${slotOn(x.slot)}">${disp(x.name)}</button>`).join(''):'<span class="hist-empty">Your chords line up here as you play.</span>'}
 $('#clearHist').addEventListener('click',()=>{hist=[];renderHistory()});
 
 /* ---------- sheet ---------- */
@@ -2887,13 +3015,22 @@ function renderSheet(){
   highlightSheet();
 }
 function highlightSheet(){const fl=flats();const tg=new Set();if(lastInfo&&voices.length){tg.add(T.chordName(lastInfo.chord,fl));if(lastInfo.base){const b=T.parseChord(lastInfo.base);if(b)tg.add(T.chordName(b,fl))}}document.querySelectorAll('.tok').forEach(t=>t.classList.toggle('on',tg.has(t.dataset.chord)))}
-function playSheetChord(name){const c=T.parseChord(name);if(!c)return;ensureAudio();const fl=flats();const idx=S.slots.findIndex(s=>{const p=T.parseChord(s);return p&&T.chordName(p,fl)===name});curKey='x'+name;playChord(c,idx>=0?idx:null,'triad',manual.oct)}
-$('#sheetView').addEventListener('pointerdown',e=>{
-  const b=e.target.closest('.tok');if(!b)return;e.preventDefault();playSheetChord(b.dataset.chord);
-  const up=()=>{if(S.playMode==='hold'&&curKey==='x'+b.dataset.chord){releaseAll();markActive(null);curKey=null}else if(S.playMode!=='hold')curKey=null;window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up)};
+function playSheetChord(name){const c=T.parseChord(name);if(!c)return;ensureAudio();const fl=flats();const idx=S.slots.findIndex(s=>{const p=T.parseChord(s);return p&&T.chordName(p,fl)===name});curKey='x'+name;playChord(c,idx>=0?idx:null,'triad',manual.oct);setVolume(1);updateMods()}
+/* keyboard activation has no "release": let it ring for the strike-mode ring time instead of hanging */
+function playChordOnce(name){playSheetChord(name);const k='x'+name;if(S.playMode==='hold'){clearTimeout(ringT);ringT=setTimeout(()=>{if(curKey===k&&!sheetHeld){releaseAll();markActive(null);curKey=null}},S.ring*1000)}}
+/* press-and-hold a chord name (sheet or history): sounds while held in hold mode, rings in strike mode */
+function holdChordPointer(e,name){
+  e.preventDefault();sheetHeld=name;playSheetChord(name);
+  const id=e.pointerId;
+  const up=ev=>{if(ev.pointerId!==id)return;sheetHeld=null;
+    if(S.playMode==='hold'&&curKey==='x'+name){releaseAll();markActive(null);curKey=null}else if(S.playMode!=='hold'&&curKey==='x'+name)curKey=null;
+    window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up)};
   window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
-});
-$('#sheetView').addEventListener('keydown',e=>{const b=e.target.closest('.tok');if(!b||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();e.stopPropagation();playSheetChord(b.dataset.chord)});
+}
+$('#sheetView').addEventListener('pointerdown',e=>{const b=e.target.closest('.tok');if(!b||e.button>0)return;holdChordPointer(e,b.dataset.chord)});
+$('#history').addEventListener('pointerdown',e=>{const b=e.target.closest('.hchip');if(!b||e.button>0)return;holdChordPointer(e,b.dataset.chord)});
+$('#history').addEventListener('keydown',e=>{const b=e.target.closest('.hchip');if(!b||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();e.stopPropagation();playChordOnce(b.dataset.chord)});
+$('#sheetView').addEventListener('keydown',e=>{const b=e.target.closest('.tok');if(!b||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();e.stopPropagation();playChordOnce(b.dataset.chord)});
 function toggleSheetEdit(){
   const ta=$('#sheetText'),view=$('#sheetView'),editing=!ta.hidden;
   if(editing){
@@ -2948,7 +3085,7 @@ const pct=v=>Math.round(v*100)+'%';
 const FIELDS={
   key:{label:'Key',type:'select',num:true,options:()=>KEYS.map((k,i)=>[i,KEY_DISP_NAMES[i]||k])},
   burnEnergy:{label:'Sound energy wave in picture',type:'toggle'},
-  leftHandOnly:{label:'Left hand only mode (auto-voicing)',type:'toggle',hint:'Play chords with left hand alone when right hand is lowered.'},
+  leftHandOnly:{label:'Left hand only (ignore the right hand)',type:'toggle',hint:'The left hand plays alone; voicing comes from the Q–Y keys and the buttons under the pads. Without this, a lowered right hand already plays plain triads.'},
   scale:{label:'Scale',type:'select',options:()=>Object.entries(T.SCALES).map(([k,v])=>[k,v.name])},
   slotPreset:{label:'Pad layout',type:'select',options:()=>[['diatonic','Diatonic I to VII'],['pop4','Four-chord pop (I V vi IV first)'],['borrowed','Diatonic + borrowed iv'],['mixo','Diatonic + ♭VII'],['sevenths','All seventh chords'],['custom','Custom (edited)']]},
   names:{label:'Note names',type:'seg',options:[['auto','Auto'],['sharps','Sharps ♯'],['flats','Flats ♭']]},
@@ -2961,7 +3098,7 @@ const FIELDS={
   playMode:{label:'Play mode',type:'seg',options:[['hold','Hold while shown'],['trigger','Strike once']]},
   pattern:{label:'Pattern',type:'select',options:()=>[['block','Block chord'],['strumUp','Strum up'],['strumDown','Strum down'],['arpUp','Arpeggio up'],['arpDown','Arpeggio down'],['arpUpDown','Arpeggio up and down']]},
   strum:{label:'Strum speed',type:'range',min:0,max:150,step:1,fmt:v=>v+' ms per note'},
-  bpm:{label:'Arpeggio tempo',type:'range',min:50,max:220,step:1,fmt:v=>v+' BPM'},
+  bpm:{label:'Tempo (arpeggio and strumming)',type:'range',min:50,max:220,step:1,fmt:v=>v+' BPM'},
   ring:{label:'Ring time in strike mode',type:'range',min:.3,max:5,step:.1,fmt:v=>(+v).toFixed(1)+' s'},
   settle:{label:'Gesture settle time',type:'range',min:0,max:500,step:10,fmt:v=>v+' ms',hint:'How long a finger shape must hold before the chord changes.'},
   register:{label:'Register',type:'seg',options:[['low','Low'],['mid','Middle'],['high','High']]},
@@ -2971,7 +3108,7 @@ const FIELDS={
   assign:{label:'Tell hands apart',type:'seg',options:[['side','By screen side'],['hand','By left or right']]},
   swap:{label:'Swap hands (chords on the right)',type:'toggle'},
   mirror:{label:'Mirror camera',type:'toggle'},
-  heightMode:{label:'Right-hand height controls',type:'seg',options:[['octave','Octave'],['tone','Brightness'],['off','Nothing']]},
+  heightMode:{label:'Right-hand height controls',type:'seg',options:[['volume','Volume'],['tone','Brightness'],['off','Nothing']]},
   conf:{label:'Detection confidence',type:'range',min:.3,max:.9,step:.05,fmt:pct},
   thumb:{label:'Thumb threshold',type:'range',min:.55,max:1.25,step:.01,fmt:v=>(+v).toFixed(2),hint:'Raise it if a tucked thumb reads as raised.'},
   showGuitar:{label:'Guitar diagram',type:'toggle'},
@@ -2984,6 +3121,7 @@ const FIELDS={
   frame:{label:'Frame shape',type:'select',lock:true,options:()=>[['16:9','Wide 16:9 (YouTube)'],['4:3','Camcorder 4:3 (Vintage TV)'],['9:16','Reels / Story / TikTok 9:16'],['1:1','Square Feed 1:1'],['4:5','Portrait Feed 4:5']]},
   theme:{label:'Windows 98 Theme',type:'select',options:()=>[['amber','Golden Amber (Signature)'],['classic','Windows 98 Classic'],['rose','Lilac Rose'],['rainy','Rainy Day'],['desert','Desert Sand'],['matrix','Matrix Green'],['cyber','Cyberpunk']]},
   genjreng:{label:'Strumming Pattern',type:'select',options:()=>[['pop','Pop Classic (D - D U - U D U)'],['straight','Straight 8s (D - D - D - D -)'],['folk','Folk Chuk (D X - U - X D U)'],['reggae','Reggae / Ska (- U - U - U - U)'],['fast','Double Time (D U D U D U D U)']]},
+  airStrum:{label:'Air strum: swing the right hand to strum (Genjreng + camera)',type:'toggle'},
   watermark:{label:'Burn THISNOTAFUCKINMUSIC Camcorder Frame',type:'toggle'},
   res:{label:'Resolution',type:'seg',num:true,lock:true,options:[[480,'480p'],[720,'720p'],[1080,'1080p']]},
   fps:{label:'Frame rate',type:'seg',num:true,lock:true,options:[[24,'24 fps'],[30,'30 fps'],[60,'60 fps']]},
@@ -3009,7 +3147,7 @@ const FIELDS={
   monitor:{label:'Hear my mic (use headphones)',type:'toggle'},
   limiter:{label:'Safety limiter on the recording',type:'toggle',hint:'Stops loud peaks from clipping.'}
 };
-const OPT_TABS=[['Theme',['theme']],['Harmony',['key','scale','slotPreset','names']],['Sound',['preset','volume','tone','attack','release','reverb']],['Strum / Play',['genjreng','playMode','pattern','strum','bpm','ring','settle']],['Voicing',['register','voicing','voiceLead','addBass']],['Video',['filter','fxAmt','frame','watermark','res','fps','osd','burnChord','burnHands','scopeOn']],['Recording',['recMode','recSource','showCursor','hideRecWnd','format','vbr','abr','countdown','useMic','micDevice','micGain','appGain','aec','ns','agc','monitor','limiter']],['Tracking',['assign','swap','mirror','leftHandOnly','conf','thumb']],['Picture',['showGuitar','showUke','showPiano','dotLabels','lefty']]];
+const OPT_TABS=[['Theme',['theme']],['Harmony',['key','scale','slotPreset','names']],['Sound',['preset','volume','tone','attack','release','reverb']],['Strum / Play',['genjreng','airStrum','playMode','pattern','strum','bpm','ring','settle']],['Voicing',['register','voicing','voiceLead','addBass']],['Video',['filter','fxAmt','frame','watermark','res','fps','osd','burnChord','burnHands','scopeOn']],['Recording',['recMode','recSource','showCursor','hideRecWnd','format','vbr','abr','countdown','useMic','micDevice','micGain','appGain','aec','ns','agc','monitor','limiter']],['Tracking',['assign','swap','mirror','leftHandOnly','heightMode','conf','thumb']],['Picture',['showGuitar','showUke','showPiano','dotLabels','lefty']]];
 function optHTML(o,sel){return o.map(([v,l])=>`<option value="${esc(v)}"${String(v)===String(sel)?' selected':''}>${esc(l)}</option>`).join('')}
 function fieldHTML(id){
   const f=FIELDS[id],cid='cfg-'+id;let h='';
@@ -3048,7 +3186,7 @@ function setSetting(id,raw){
   if(['volume','reverb','appGain','micGain','monitor'].includes(id))applyAudio();
   if(id==='limiter'&&A.ctx)routeLimiter();
   if(id==='conf'&&tracker)tracker.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:S.conf,minTrackingConfidence:.5});
-  if(id==='heightMode'&&A.ctx&&v!=='tone')A.tone.frequency.setTargetAtTime(18000,A.ctx.currentTime,.1);
+  if(id==='heightMode')resetExpression();
   if(['showGuitar','showUke','showPiano','dotLabels','lefty'].includes(id)&&lastInfo)renderCard(lastInfo,!!lastInfo.preview);
   if(id==='frame'||id==='res')sizeOut();
   if(id==='recMode'){S.format='auto';refreshOptions('format')}
@@ -3085,14 +3223,14 @@ function updateGestureGuide(){
   html+=GESTURES.map((g,i)=>`
     <div class="guide-row">
       <span class="guide-deg">${g.deg}</span>
-      <span class="guide-note">${scale[i]}</span>
+      <span class="guide-note">${esc(disp(S.slots[i]||scale[i]))}</span>
       <span class="guide-gest">${g.gest}</span>
       <span class="guide-desc">${g.desc}</span>
     </div>
   `).join('');
   html+=`
     <div class="guide-tilt">
-      <b>Wrist Tilt:</b> Inward = Major Mode ↔ Outward = Minor Mode
+      <b>Wrist Tilt:</b> Level / inward = the pad chord as written · Outward = major ↔ minor swapped
     </div>
     <div class="guide-sec">Right Hand · Voicing & Expression</div>
     <div class="guide-row"><span class="guide-deg">1☝</span><span class="guide-desc">Triad (Root position)</span></div>
@@ -3100,15 +3238,17 @@ function updateGestureGuide(){
     <div class="guide-row"><span class="guide-deg">3🤟</span><span class="guide-desc">Major / Minor 7th</span></div>
     <div class="guide-row"><span class="guide-deg">4🖖</span><span class="guide-desc">Dominant / Diminished 7th</span></div>
     <div class="guide-row"><span class="guide-deg">👍</span><span class="guide-desc">Thumb Out: Lower Octave (-8ve)</span></div>
+    <div class="guide-row"><span class="guide-deg">✊</span><span class="guide-desc">Fist: silence (no right hand = plain triad)</span></div>
     <div class="guide-row"><span class="guide-deg">↕</span><span class="guide-desc">Height: Volume (Higher = Louder)</span></div>
     <div class="guide-row"><span class="guide-deg">↔</span><span class="guide-desc">Tilt: Filter Sweep (In: Warm, Out: Bright)</span></div>
+    <div class="guide-row"><span class="guide-deg">🎸</span><span class="guide-desc">Genjreng on: swing down / up to strum</span></div>
   `;
   box.innerHTML=html;
 }
 
 function buildHelp(){
   $('#helpBody').innerHTML=`<h3>Left Hand · Chord Selection & Mode</h3>
-  <p>Your left hand determines which chord degree is playing and its major or minor quality:</p>
+  <p>Your left hand picks which pad plays (pads 1–7 hold the chords of the key, or whatever you typed into them) and can swap its major or minor quality:</p>
   <dl class="help-list">
     <dt>1 finger 1️⃣</dt><dd>Scale degree I (Tonic root)</dd>
     <dt>2 fingers 2️⃣</dt><dd>Scale degree II</dd>
@@ -3118,8 +3258,8 @@ function buildHelp(){
     <dt>Index + Pinky 🤘</dt><dd>Scale degree VI</dd>
     <dt>Index + Pinky + Thumb 🤟</dt><dd>Scale degree VII</dd>
     <dt>Fist ✊</dt><dd>Mute / silence</dd>
-    <dt>Tilt Inward</dt><dd><b>Major Mode</b> (I, II, III, IV, V, VI, VII)</dd>
-    <dt>Tilt Outward</dt><dd><b>Minor Mode</b> (i, ii, iii, iv, v, vi, vii)</dd>
+    <dt>Wrist level / inward</dt><dd>The pad chord as written (in C: C, Dm, Em, F, G, Am, B°)</dd>
+    <dt>Tilt outward</dt><dd><b>Major ↔ minor swapped</b> (C → Cm, Dm → D …), same as the Maj ↔ min button</dd>
   </dl>
   <h3>Right Hand · Expression, Voicing & Filter</h3>
   <p>Your right hand shapes how the chord sounds in real time:</p>
@@ -3129,11 +3269,14 @@ function buildHelp(){
     <dt>3 fingers</dt><dd>Major 7th (in Major) or Minor 7th (in Minor)</dd>
     <dt>4 fingers</dt><dd>Dominant 7th (in Major) or Diminished 7th (in Minor)</dd>
     <dt>Thumb Out 👍</dt><dd>Drops octave down (-8ve for warm bass)</dd>
-    <dt>Height (Y axis)</dt><dd>Continuous Volume: Higher = Louder, Lower = Softer</dd>
+    <dt>Fist ✊ / no right hand</dt><dd>Fist = silence. Right hand out of view = plain triad (or what Q–Y and the buttons under the pads say)</dd>
+    <dt>Height (Y axis)</dt><dd>Continuous Volume: Higher = Louder, Lower = Softer (Options → Tracking can switch it to brightness)</dd>
+    <dt>Swing down / up</dt><dd>With Mode Genjreng on: strums a down or up stroke; the pattern carries on after it</dd>
     <dt>Tilt (X axis)</dt><dd>Continuous Filter Sweep: Inward = Warm acoustic cut, Outward = Bright EDM resonance</dd>
   </dl>
   <h3>Keyboard Fallback</h3>
-  <p><kbd>1</kbd>–<kbd>7</kbd> Scale degrees · <kbd>Q</kbd> Triad · <kbd>W</kbd> 1st Inv · <kbd>E</kbd> 7th · <kbd>R</kbd> Dom7 · <kbd>T</kbd> -8ve Bass · <kbd>Y</kbd> Maj ↔ min · <kbd>Space</kbd> Mute · <kbd>Z</kbd> / <kbd>X</kbd> Octave shift · <kbd>Shift</kbd>+<kbd>R</kbd> Record · <kbd>Shift</kbd>+<kbd>S</kbd> Snapshot · <kbd>Shift</kbd>+<kbd>C</kbd> Camera</p>
+  <p><kbd>1</kbd>–<kbd>7</kbd> Scale degrees · <kbd>Q</kbd> Triad · <kbd>W</kbd> 1st Inv · <kbd>E</kbd> 7th · <kbd>R</kbd> Dom7 · <kbd>T</kbd> -8ve Bass · <kbd>Y</kbd> Maj ↔ min · <kbd>Space</kbd> Mute · <kbd>Z</kbd> / <kbd>X</kbd> Octave shift (camera too) · <kbd>Shift</kbd>+<kbd>R</kbd> Record · <kbd>Shift</kbd>+<kbd>S</kbd> Snapshot · <kbd>Shift</kbd>+<kbd>C</kbd> Camera</p>
+  <p>Pads work with touch: hold to sound, slide a finger across pads to change chord, use several fingers at once. Tap a chord in the sheet or in the Played row to hear it again.</p>
   <h3>Credits &amp; Acknowledgments</h3>
   <p>• <b>Creator / Developer:</b> alchemist4real</p>
   <p>• <b>OG Synth Wave:</b> Eric Wei's open-source <b>Gesture Synth</b> (https://github.com/ericwei97-cloud/gesture-synth)</p>
@@ -3274,10 +3417,16 @@ function buildTools(){
   $('#tools').addEventListener('click',e=>{const b=e.target.closest('[data-tool]');if(!b)return;ensureAudio();TOOLS[+b.dataset.tool][2]();updateTools()});
 }
 function updateTools(){document.querySelectorAll('[data-tool]').forEach(b=>{const t=TOOLS[+b.dataset.tool];b.setAttribute('aria-pressed',String(!!t[3]()));b.classList.toggle('recording',t[0]==='rec'&&REC.state==='rec')})}
-function shiftOct(d){manual.oct=Math.max(-2,Math.min(2,manual.oct+d));updateCur();status('Octave '+(manual.oct>0?'+':'')+manual.oct);if(manual.slot==null&&!camOn&&lastInfo&&voices.length&&lastInfo.slot!=null){const s=lastInfo.slot,mod=currentMod();curKey=s+'|'+mod+'|'+manual.oct;playChord(applyMod(slotChord(s),mod),s,mod,manual.oct)}else{curKey=null;decide()}}
+function shiftOct(d){
+  manual.oct=clampOct(manual.oct+d);updateCur();status('Octave '+(manual.oct>0?'+':'')+manual.oct);
+  if(manual.slot!=null)decide();                                   /* re-voice the held pad */
+  else if(camOn){if(!String(curKey).startsWith('m|')&&!sheetHeld)curKey=null} /* camera re-voices on its next frame */
+  else if(lastInfo&&voices.length&&lastInfo.slot!=null)replayLast();
+}
 
 /* ---------- keyboard ---------- */
 const KMOD={q:'triad',w:'inversion',e:'seventh',r:'dominant',t:'octave',y:'mode'};
+function padDigit(e){const m=/^(?:Digit|Numpad)([1-7])$/.exec(e.code||'');if(m)return +m[1];return /^[1-7]$/.test(e.key)&&!e.code?+e.key:0}
 document.addEventListener('keydown',e=>{
   if (S.mode === 'DJ') {
     const djK = e.key.toLowerCase();
@@ -3401,8 +3550,10 @@ document.addEventListener('keydown',e=>{
   if([...document.querySelectorAll('.modal')].some(x=>!x.hidden)||openMenu!==null)return;
   const k=e.key.toLowerCase();
   if(e.shiftKey){if(k==='r'){e.preventDefault();ensureAudio();REC.state==='idle'?recStart():recStop();return}if(k==='s'){e.preventDefault();snapshot();return}if(k==='c'){e.preventDefault();camOn?stopCamera():startCamera();return}}
-  if(/^[1-7]$/.test(k)){e.preventDefault();if(e.repeat)return;ensureAudio();manual.slot=+k-1;decide();return}
-  if(k===' '){e.preventDefault();if(e.repeat)return;manual.slot=-1;decide();return}
+  /* digits by physical key (e.code) so Shift / AZERTY layouts can't leave a chord stuck on keyup */
+  const dg=padDigit(e);
+  if(dg){e.preventDefault();if(e.repeat)return;ensureAudio();pressSlot(dg-1,'k'+dg);return}
+  if(k===' '){e.preventDefault();if(e.repeat)return;pressSlot(-1,'kspace');return}
   if(KMOD[k]){if(e.repeat)return;manual.keyMod=KMOD[k];updateMods();if(manual.slot==null&&!camOn)replayLast();else decide();return}
   if(k==='z'||k==='x'){if(!e.repeat)shiftOct(k==='x'?1:-1)}
 });
@@ -3437,11 +3588,15 @@ document.addEventListener('keyup',e=>{
     if (k === '7') { stopPadKeyHold('boom'); const b = $('#btnFxBoom'); if (b) { b.classList.remove('active'); b.classList.remove('rolling'); b.classList.remove('roll-active'); } }
     if (k === '8') { stopPadKeyHold('fresh'); const b = $('#btnFxFresh'); if (b) { b.classList.remove('active'); b.classList.remove('rolling'); b.classList.remove('roll-active'); } }
   }
-  if(/^[1-7]$/.test(k)&&manual.slot===+k-1){manual.slot=null;decide()}
-  if(k===' '&&manual.slot===-1){manual.slot=null;decide()}
+  const dg=padDigit(e);if(dg)releaseSlot('k'+dg);
+  if(k===' ')releaseSlot('kspace');
   if(KMOD[k]&&manual.keyMod===KMOD[k]){manual.keyMod=null;updateMods();if(manual.slot==null&&!camOn)replayLast();else decide()}
 });
-window.addEventListener('blur',()=>{manual.slot=null;manual.keyMod=null;decide();updateMods();if(typeof stopAllSamplerRolls==='function')stopAllSamplerRolls();});
+window.addEventListener('blur',()=>{releaseAllHeld();if(typeof stopAllSamplerRolls==='function')stopAllSamplerRolls();});
+/* read-only probe for the test suites (no behaviour) */
+try{Object.defineProperty(window,'__synth',{configurable:true,value:{get voices(){return voices.length},get curKey(){return curKey},get lastInfo(){return lastInfo},get seq(){return genjrengSeq},get held(){return heldSlots.slice()},get manual(){return manual},get A(){return A}}})}catch(_){}
+/* phone locked / app switched: nothing may keep sounding, and the tracker's rAF loop stops anyway */
+document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAllHeld();if(camOn&&curKey!==null){releaseAll();markActive(null);curKey=null}}});
 
 /* ---------- picture pipeline (WebGL filters) ---------- */
 const out=$('#out'),octx=out.getContext('2d');
@@ -5794,17 +5949,16 @@ function drawOSD(W,H,u,now){
   }
 }
 function drawChordBurn(W,H,u){
-  if(!activeChordNumeral||!voices.length)return;
-  const chName = T.getFullChordName(activeChordNumeral, activeMajorMode, activeQualityIndex, currentKeyName());
-  const name = disp(chName);
-  const degree = T.NUMERAL_TO_DEGREE[activeChordNumeral.toUpperCase()] || 1;
-  const col = slotHex(degree - 1);
+  if(!lastInfo||lastInfo.preview||!voices.length)return;
+  /* the chord actually sounding (pads can hold any chord, sheet chords have no degree) */
+  const name = disp(T.chordName(lastInfo.chord, flats()));
+  const col = slotHex(lastInfo.slot);
   const fs=Math.round(110*u);octx.font=`700 ${fs}px ${PX()}`;octx.textAlign='center';octx.textBaseline='alphabetic';
   const y=H-(S.osd?110:70)*u;
   octx.lineWidth=10*u;octx.strokeStyle='rgba(0,0,0,.75)';octx.lineJoin='round';octx.strokeText(name,W/2,y);
   octx.fillStyle=col;octx.fillText(name,W/2,y);
   const qualStr = (activeMajorMode ? MAJOR_LABELS[activeQualityIndex] : MINOR_LABELS[activeQualityIndex]) || '';
-  const sub = (activeMajorMode ? activeChordNumeral : activeChordNumeral.toLowerCase()) + '  ·  ' + qualStr + (activeThumbDown ? '  (-8ve)' : '');
+  const sub = lastInfo.slot==null ? 'from the sheet' : T.romanOf(lastInfo.chord, S.key) + '  ·  ' + qualStr + (activeThumbDown ? '  (-8ve)' : '');
   octx.font=`${32*u}px ${LCD()}`;octx.lineWidth=6*u;octx.strokeText(sub,W/2,y+36*u);octx.fillStyle='#F2F2F2';octx.fillText(sub,W/2,y+36*u);
 }
 function drawScope(W,H,u){
@@ -5920,7 +6074,13 @@ async function startCamera(){
 }
 function stopCamera(){
   camOn=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.srcObject=null;setCamUI('off');
-  hands.L.stable=hands.R.stable=null;hands.L.cand=hands.R.cand=undefined;hands.L.lm=hands.R.lm=null;decide();updateMods();updateHandStatus();status('Camera off.');
+  hands.L.stable=hands.R.stable=null;hands.L.cand=hands.R.cand=undefined;hands.L.lm=hands.R.lm=null;
+  cachedLeftLandmarks=cachedRightLandmarks=null;hands.L.f=hands.R.f=null;currentLeftTilt=currentRightTilt=0;
+  T.resetChordStabilizer();trackAirStrum(null);
+  /* a camera chord must not keep ringing, and the hand-driven volume / filter go back to neutral */
+  if(curKey!==null&&!String(curKey).startsWith('m|')&&!sheetHeld){releaseAll();markActive(null);curKey=null}
+  activeChordNumeral=null;resetExpression();
+  decide();updateMods();updateHandStatus();status('Camera off.');
 }
 [$('#camBtn'),$('#camCta')].forEach(b=>b.addEventListener('click',()=>camOn?stopCamera():startCamera()));
 async function trackLoop(){if(!camOn||!tracker)return;if(video.readyState>=2&&!busy){busy=true;try{await tracker.send({image:video})}catch(e){}busy=false}requestAnimationFrame(trackLoop)}
@@ -5943,7 +6103,11 @@ function onResults(res){
       conf=h.score!=null?h.score:(h[0]&&h[0].score!=null?h[0].score:0.85);
     }
     if(typeof recordKeyPointConfidence==='function')recordKeyPointConfidence(conf);
-    const sx=S.mirror?1-lms[i][0].x:lms[i][0].x;
+    /* the tracker sees the raw (unmirrored) frame, so physical-left hands sit at x>0.5 and MediaPipe,
+       which assumes a selfie-mirrored image, labels them "Right". Normalise both to the player's view
+       (independent of the Mirror display option) so the thumb rules below always get the right hand. */
+    const sx=1-lms[i][0].x;
+    label=label==='Left'?'Right':'Left';
     list.push({lm:lms[i],label,sx,conf});
   }
 
@@ -5971,6 +6135,9 @@ function onResults(res){
 
   cachedLeftLandmarks=L?L.lm:null;
   cachedRightLandmarks=R?R.lm:null;
+  /* the thumb rules depend on the physical hand; with Swap hands the chord hand is the right one */
+  const lHand=S.swap?'Right':'Left', rHand=S.swap?'Left':'Right';
+  const rightUsed=!!cachedRightLandmarks&&!S.leftHandOnly;
 
   let rawChord=null;
   let rawMode=true;
@@ -5982,14 +6149,14 @@ function onResults(res){
     hands.L.lm=cachedLeftLandmarks;
     hands.L.seen=now;
     hands.L.f=[
-      T.isThumbExtended(cachedLeftLandmarks,"Left"),
+      T.isThumbExtended(cachedLeftLandmarks,lHand,S.thumb),
       T.isFingerExtended(cachedLeftLandmarks,"index"),
       T.isFingerExtended(cachedLeftLandmarks,"middle"),
       T.isFingerExtended(cachedLeftLandmarks,"ring"),
       T.isFingerExtended(cachedLeftLandmarks,"pinky")
     ];
-    currentLeftTilt=T.getHandHorizontalTilt(cachedLeftLandmarks,"Left");
-    rawChord=T.classifyChord(cachedLeftLandmarks,"Left");
+    currentLeftTilt=T.getHandHorizontalTilt(cachedLeftLandmarks,lHand);
+    rawChord=T.classifyChord(cachedLeftLandmarks,lHand,S.thumb);
     rawMode=currentLeftTilt>=0;
   }else if(now-hands.L.seen>300){
     hands.L.lm=null;
@@ -6002,25 +6169,28 @@ function onResults(res){
     hands.R.lm=cachedRightLandmarks;
     hands.R.seen=now;
     hands.R.f=[
-      T.isThumbExtended(cachedRightLandmarks,"Right"),
+      T.isThumbExtended(cachedRightLandmarks,rHand,S.thumb),
       T.isFingerExtended(cachedRightLandmarks,"index"),
       T.isFingerExtended(cachedRightLandmarks,"middle"),
       T.isFingerExtended(cachedRightLandmarks,"ring"),
       T.isFingerExtended(cachedRightLandmarks,"pinky")
     ];
-    rawQualityIndex=T.getRightHandQualityIndex(cachedRightLandmarks);
-    rawThumbDown=T.isThumbExtended(cachedRightLandmarks,"Right");
     currentRightVolume=T.getVolumeFromHeight(cachedRightLandmarks);
-    currentRightTilt=T.getHandHorizontalTilt(cachedRightLandmarks,"Right");
+    currentRightTilt=T.getHandHorizontalTilt(cachedRightLandmarks,rHand);
   }else if(now-hands.R.seen>300){
     hands.R.lm=null;
     hands.R.f=null;
     currentRightTilt=0;
-    currentRightVolume=S.volume;
-    if(S.leftHandOnly){
-      rawQualityIndex=1;
-      rawThumbDown=false;
-    }
+    currentRightVolume=1;
+  }
+  if(rightUsed){
+    rawQualityIndex=T.getRightHandQualityIndex(cachedRightLandmarks);
+    rawThumbDown=hands.R.f[0];
+  }else{
+    /* no right hand (or Left hand only): the keys / mod buttons give the voicing, plain triad by default */
+    const ms=manualState();
+    rawQualityIndex=ms.qIdx;
+    rawThumbDown=ms.thumb;
   }
 
   // 3. COMBINE & STABILIZE
@@ -6029,21 +6199,13 @@ function onResults(res){
     rawChordState={
       chord:rawChord,
       isMajorMode:rawMode,
-      qualityIndex:(cachedRightLandmarks?rawQualityIndex:(S.leftHandOnly?1:0)),
+      qualityIndex:rawQualityIndex,
       thumbDown:rawThumbDown
     };
   }
 
   const stable=T.stabilizeChordState(rawChordState,now,S.settle);
 
-  if(stable){
-    activeChordNumeral=stable.chord;
-    activeMajorMode=stable.isMajorMode;
-    activeQualityIndex=stable.qualityIndex;
-    activeThumbDown=stable.thumbDown;
-  }else{
-    activeChordNumeral=null;
-  }
 
   
   // DJ Mode Gesture Routing (Platter Scratch & Crossfader)
@@ -6106,40 +6268,36 @@ function onResults(res){
     return; // Isolated from Guitar Chord Dispatcher
   }
 
-  // Air Strumming via right-hand vertical wrist velocity
-  if (S.genjrengOn && cachedRightLandmarks && S.airStrum) {
-    const wy = cachedRightLandmarks[0].y;
-    if (typeof window._prevWristY === 'number') {
-      const dy = wy - window._prevWristY;
-      if (dy > 0.09) {
-        playGenjrengStroke('D', voices.length ? lastInfo?.notes : null);
-      } else if (dy < -0.09) {
-        playGenjrengStroke('U', voices.length ? lastInfo?.notes : null);
-      }
-    }
-    window._prevWristY = wy;
-  }
+  // Air Strumming via right-hand vertical wrist velocity (one stroke per swing)
+  if (S.genjrengOn && S.airStrum !== false && rightUsed) trackAirStrum(cachedRightLandmarks, now);
+  else trackAirStrum(null);
 
   // 4. AUDIO ENGINE DISPATCH
-  if(cachedRightLandmarks){
-    updateFilterSweep(currentRightTilt);
+  /* right hand: tilt = filter sweep, height = volume or brightness (Options -> Tracking) */
+  const hMode=S.heightMode==='tone'||S.heightMode==='off'?S.heightMode:'volume';
+  if(rightUsed){
+    updateFilterSweep(currentRightTilt, currentRightVolume);
+    setVolume(hMode==='volume'?currentRightVolume:1);
+  }else if(hands.R.lm==null||S.leftHandOnly){
+    updateFilterSweep(0);setVolume(1);
   }
 
-  if(activeChordNumeral && activeQualityIndex >= 1){
-    const chName = T.getFullChordName(activeChordNumeral, activeMajorMode, activeQualityIndex, currentKeyName());
-    const degreeIdx = (T.NUMERAL_TO_DEGREE[activeChordNumeral.toUpperCase()] || 1) - 1;
-    const mod = activeQualityIndex === 1 ? 'triad' : activeQualityIndex === 2 ? 'inversion' : activeQualityIndex === 3 ? 'seventh' : 'dominant';
-    const oct = activeThumbDown ? -1 : 0;
-    const key = activeChordNumeral + '|' + activeMajorMode + '|' + activeQualityIndex + '|' + oct;
+  if(manualBusy()){
+    /* a held pad / key / sheet chord wins; the camera picks up again when it is let go */
+  }else if(stable && stable.chord && stable.qualityIndex >= 1){
+    const degreeIdx = (T.NUMERAL_TO_DEGREE[stable.chord.toUpperCase()] || 1) - 1;
+    const flip = (!stable.isMajorMode) !== (manual.mode==='minor');
+    const oct = clampOct(manual.oct + (stable.thumbDown ? -1 : 0));
+    const key = 'c|' + degreeIdx + '|' + flip + '|' + stable.qualityIndex + '|' + oct + '|' + S.slots[degreeIdx];
 
     if (key !== curKey) {
       curKey = key;
-      const parsed = T.parseChord(chName) || slotChord(degreeIdx);
-      playChord(parsed, degreeIdx, mod, oct);
+      playSlot(degreeIdx, stable.qualityIndex, flip, stable.thumbDown, oct);
     }
-    setVolume(cachedRightLandmarks ? currentRightVolume : S.volume);
     markActive(degreeIdx);
   } else {
+    /* no chord shape (hands gone, fist, right hand closed): stop in hold mode, let it ring in strike mode */
+    activeChordNumeral=null;
     if (curKey !== null) {
       if (S.playMode === 'hold') {
         releaseAll();
@@ -6147,8 +6305,7 @@ function onResults(res){
       }
       curKey = null;
     }
-    setVolume(0);
-    markActive(null);
+    if (S.playMode === 'hold') markActive(null);
   }
 
   updateMods();
@@ -6158,9 +6315,16 @@ function onResults(res){
 let hsCache='';
 function updateHandStatus(){
   const l=activeChordNumeral;
-  const lt=l==null?'—':`${l} (${T.getChordName(l,activeMajorMode,currentKeyName())}) [${activeMajorMode?'Major':'Minor'}]`;
+  let lt;
+  if(l!=null&&lastInfo&&!lastInfo.preview)lt=`${l} ${disp(T.chordName(lastInfo.chord,flats()))}`;
+  else if(camOn&&!hands.L.lm)lt='show left hand';
+  else lt='—';
   const qualStr=activeMajorMode?MAJOR_LABELS[activeQualityIndex]:MINOR_LABELS[activeQualityIndex];
-  const rt=activeQualityIndex>=1?`${qualStr||'Voiced'} · Vol: ${Math.round(currentRightVolume*100)}% · Flt: ${currentRightTilt>0?'+':''}${Math.round(currentRightTilt*100)}%${activeThumbDown?' · -8ve':''}`:'—';
+  let rt='—';
+  if(camOn&&hands.R.lm&&!S.leftHandOnly){
+    const hm=S.heightMode==='tone'?'Bright':S.heightMode==='off'?'':'Vol';
+    rt=`${l!=null?(qualStr||'Voiced'):'—'}${hm?` · ${hm} ${Math.round(currentRightVolume*100)}%`:''} · Flt ${currentRightTilt>0?'+':''}${Math.round(currentRightTilt*100)}%${activeThumbDown?' · -8ve':''}`;
+  }else if(l!=null)rt=(qualStr||'Triad')+(activeThumbDown?' · -8ve':'');
   const s=`L: ${lt}  R: ${rt}`;
   if(s!==hsCache){hsCache=s;$('#stHands').textContent=s}
 }
@@ -6505,11 +6669,21 @@ if (outCanvasEl) {
 // Mode Genjreng Toggle
 const tbGenjreng = $('#tbGenjreng');
 if (tbGenjreng) {
-  tbGenjreng.addEventListener('click', () => {
-    S.genjrengOn = !S.genjrengOn;
+  const syncGenjrengBtn = () => {
     tbGenjreng.textContent = S.genjrengOn ? '🎸 Genjreng: ON' : '🎸 Genjreng: OFF';
-    tbGenjreng.setAttribute('aria-pressed', String(S.genjrengOn));
-    status(S.genjrengOn ? 'Mode Genjreng ON: Automatic acoustic down/up strumming enabled.' : 'Mode Genjreng OFF.');
+    tbGenjreng.setAttribute('aria-pressed', String(!!S.genjrengOn));
+  };
+  syncGenjrengBtn();
+  tbGenjreng.addEventListener('click', () => {
+    ensureAudio();
+    S.genjrengOn = !S.genjrengOn;
+    syncGenjrengBtn();
+    /* switch the sound that is playing right now, not only the next chord */
+    if (voices.length && lastInfo && lastInfo.notes && !lastInfo.preview && A.ctx) {
+      if (S.genjrengOn) startGenjrengSeq(lastInfo.notes);
+      else { stopGenjrengSeq(); playNotes(lastInfo.notes); }
+    } else if (!S.genjrengOn) stopGenjrengSeq();
+    status(S.genjrengOn ? 'Mode Genjreng ON: the held chord strums in the pattern from Options → Strum / Play. With the camera, swing your right hand down or up to strum.' : 'Mode Genjreng OFF.');
     save();
   });
 }
