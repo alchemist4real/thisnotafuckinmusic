@@ -484,6 +484,12 @@ textarea{width:100%;min-height:300px;resize:vertical;font-family:var(--font-mono
 .drop-empty b{color:var(--ink)}
 /* palette */
 .palette{padding-block:6px 8px;border-top:1px solid var(--hi)}
+/* desktop / laptop: the chord pads are the instrument, so they stay on screen at the bottom
+   instead of starting below the tall dock column; the camera shrinks to leave them room */
+@media (min-width:1000px) and (min-height:640px){
+  body:not(.dj-mode):not(.full-video-mode) .palette{position:sticky;bottom:0;z-index:40;background:var(--face);box-shadow:0 -2px 0 var(--shadow,rgba(0,0,0,.25))}
+  body:not(.dj-mode):not(.full-video-mode) #out{max-width:min(100%,max(calc((100vh - 440px) * var(--ar,1.7778)),calc((100dvh - 440px) * var(--ar,1.7778)),320px))}
+}
 .pal-in{display:flex;gap:10px;align-items:stretch}
 .curbox{position:relative;width:88px;flex:none;background:var(--face);box-shadow:var(--sunken)}
 .curbox .sw2{position:absolute;width:48px;height:48px;border:1px solid var(--ink);display:grid;place-items:center;font:700 14px/1 var(--font-px);text-align:center;padding:2px;overflow:hidden}
@@ -3563,7 +3569,9 @@ function shiftOct(d){
 const KMOD={q:'triad',w:'inversion',e:'seventh',r:'dominant',t:'octave',y:'mode'};
 function padDigit(e){const m=/^(?:Digit|Numpad)([1-7])$/.exec(e.code||'');if(m)return +m[1];return /^[1-7]$/.test(e.key)&&!e.code?+e.key:0}
 document.addEventListener('keydown',e=>{
-  if (S.mode === 'DJ') {
+  /* typing in the crate search or any text field must not fire deck shortcuts */
+  const djTyping = !!e.target?.closest?.('input:not([type=range]):not([type=checkbox]):not([type=radio]),textarea,select,[contenteditable]');
+  if (S.mode === 'DJ' && !djTyping && !e.ctrlKey && !e.metaKey && !e.altKey) {
     const djK = e.key.toLowerCase();
     if (djK === '[' || djK === 'q') {
       e.preventDefault();
@@ -3672,6 +3680,12 @@ document.addEventListener('keydown',e=>{
       }
       return;
     }
+    /* 3 / 4: beat-sync deck A to B, deck B to A */
+    if ((djK === '3' || djK === '4') && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      if (!e.repeat) syncDeck(djK === '3' ? 'A' : 'B');
+      return;
+    }
   }
   if(e.key==='F2'){
     e.preventDefault();
@@ -3685,6 +3699,8 @@ document.addEventListener('keydown',e=>{
   if([...document.querySelectorAll('.modal')].some(x=>!x.hidden)||openMenu!==null)return;
   const k=e.key.toLowerCase();
   if(e.shiftKey){if(k==='r'){e.preventDefault();ensureAudio();REC.state==='idle'?recStart():recStop();return}if(k==='s'){e.preventDefault();snapshot();return}if(k==='c'){e.preventDefault();camOn?stopCamera():startCamera();return}}
+  /* DJ mode: the guitar's play keys (digits, space, chord modifiers, octave) stay silent */
+  if(S.mode==='DJ')return;
   /* digits by physical key (e.code) so Shift / AZERTY layouts can't leave a chord stuck on keyup */
   const dg=padDigit(e);
   if(dg){e.preventDefault();if(e.repeat)return;ensureAudio();pressSlot(dg-1,'k'+dg);return}
