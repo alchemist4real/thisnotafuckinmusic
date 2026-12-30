@@ -12943,6 +12943,11 @@ function initDJEvents() {
     });
   }
 
+  // A held key/pad whose keyup/pointerup never arrives (app switch, tab hidden)
+  // would otherwise leave a stutter roll running forever.
+  window.addEventListener('blur', () => stopAllSamplerRolls());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopAllSamplerRolls(); });
+
   // Pointer hold & Drag and drop onto pads
   ['btnFxHorn', 'btnFxRewind', 'btnFxBoom', 'btnFxFresh'].forEach(padId => {
     const el = document.getElementById(padId);
