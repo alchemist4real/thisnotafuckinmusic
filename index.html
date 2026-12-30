@@ -551,6 +551,33 @@ textarea{width:100%;min-height:300px;resize:vertical;font-family:var(--font-mono
   .mod b{font-size:12px}
   .pal-side .btn98{min-height:30px}
 }
+/* phones and tablets: the pads are pinned to the bottom of the screen too, in a compact form:
+   chord names only, one sideways-scrolling row of modifiers; "Edit chords" and "Gestures"
+   stay reachable from the Edit and View menus */
+@media (max-width:999px), (max-height:639px){
+  body:not(.dj-mode):not(.full-video-mode) .palette{position:sticky;bottom:0;z-index:40;background:var(--face);box-shadow:0 -2px 0 var(--shadow,rgba(0,0,0,.25));padding-block:3px max(3px,env(safe-area-inset-bottom,0px))}
+  body:not(.dj-mode):not(.full-video-mode) .palette .pal-side{display:none}
+  body:not(.dj-mode):not(.full-video-mode) .palette .curbox{display:none}
+  body:not(.dj-mode):not(.full-video-mode) .palette .pal-grid{gap:3px}
+  body:not(.dj-mode):not(.full-video-mode) .palette .slot{padding:2px;gap:0}
+  body:not(.dj-mode):not(.full-video-mode) .palette .slot-meta,
+  body:not(.dj-mode):not(.full-video-mode) .palette .slot-notes{display:none}
+  body:not(.dj-mode):not(.full-video-mode) .palette .sw{padding:2px 4px;min-height:40px;justify-content:center}
+  body:not(.dj-mode):not(.full-video-mode) .palette .mods{display:flex;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+  body:not(.dj-mode):not(.full-video-mode) .palette .mods::-webkit-scrollbar{display:none}
+  body:not(.dj-mode):not(.full-video-mode) .palette .mod{flex:1 0 auto;min-width:76px;min-height:40px;padding:2px 6px}
+  body:not(.dj-mode):not(.full-video-mode) .palette .mod small,
+  body:not(.dj-mode):not(.full-video-mode) .palette .mod .key{display:none}
+  body:not(.dj-mode):not(.full-video-mode) .palette .mod b{font-size:12px;white-space:nowrap}
+}
+/* short landscape phones: every pixel of height counts, so pads drop the roman numeral */
+@media (max-height:500px) and (orientation:landscape){
+  body:not(.dj-mode):not(.full-video-mode) .palette .sw .roman{display:none}
+  body:not(.dj-mode):not(.full-video-mode) .palette .slots{grid-template-columns:repeat(8,minmax(0,1fr))}
+  body:not(.dj-mode):not(.full-video-mode) .palette .slot-in,body:not(.dj-mode):not(.full-video-mode) .palette .slot.mute .bigname{font-size:clamp(15px,2.6vw,20px)}
+  body:not(.dj-mode):not(.full-video-mode) .palette .sw{min-height:34px}
+  body:not(.dj-mode):not(.full-video-mode) .palette .mod{min-height:36px}
+}
 /* status bar */
 .status{padding-block:3px max(3px,env(safe-area-inset-bottom,0px));border-top:1px solid var(--hi)}
 .st-in{display:flex;gap:3px;flex-wrap:wrap}
