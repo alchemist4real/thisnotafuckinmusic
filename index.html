@@ -3288,8 +3288,15 @@ function showMenu(i,focusFirst){
   closeMenu();openMenu=i;const host=document.querySelector(`[data-menu="${i}"]`);host.setAttribute('aria-expanded','true');
   const m=document.createElement('div');m.className='menu';m.setAttribute('role','menu');
   m.innerHTML=MENU[i][1].map((it,j)=>it==='-'?'<hr>':`<button type="button" role="${it.chk?(it.radio?'menuitemradio':'menuitemcheckbox'):'menuitem'}" data-mi="${i}.${j}"${it.radio?' data-radio':''}${it.chk?` aria-checked="${!!it.chk()}"`:''}${it.dis&&it.dis()?' disabled':''}><span>${it.l()}</span>${it.k?`<span class="k">${it.k}</span>`:''}</button>`).join('');
+  // Keep the drop-down on screen: measure it off-flow first (so it never widens a phone's layout
+  // viewport), slide it left if it would run off the right edge (never past the left edge), and cap
+  // its height to the space below the menu bar so long menus scroll on short screens.
+  m.style.cssText='position:fixed;left:0;top:0;visibility:hidden';
   host.parentElement.appendChild(m);
-  const r=m.getBoundingClientRect();if(r.right>window.innerWidth-8){m.style.left='auto';m.style.right='0'}
+  {const vw=document.documentElement.clientWidth||window.innerWidth,vh=window.innerHeight,mw=m.offsetWidth,pl=host.parentElement.getBoundingClientRect().left;
+   m.style.cssText='';
+   if(pl+mw>vw-4)m.style.left=Math.round(Math.max(4-pl,vw-4-mw-pl))+'px';
+   m.style.maxHeight=Math.max(120,Math.round(vh-m.getBoundingClientRect().top-6))+'px'}
   if(focusFirst!==false)(m.querySelector('button:not(:disabled)')).focus();
 }
 function closeMenu(){document.querySelectorAll('.menu').forEach(m=>m.remove());document.querySelectorAll('[data-menu]').forEach(b=>b.setAttribute('aria-expanded','false'));openMenu=null}
@@ -6684,6 +6691,117 @@ if (tbTheme) {
 var topZ = 100;
 var activeWindow = null;
 
+// ---- Viewport geometry: every floating window is clamped to these bounds ----
+// Bounds = layout viewport (scrollbar excluded) minus safe-area insets (notch, home bar) and a small margin.
+// The top edge sits just under the menu bar so menus stay reachable (capped so a tall, wrapped
+// menu bar on a short phone screen never eats more than a quarter of the height).
+const WM_MARGIN = 4;
+const WM_FLOAT_Z_BASE = 100;
+const WM_FLOAT_Z_MAX = 5000; // floating windows stay below maximised (9000), menus (9500) and dialogs (10000)
+let wmInsetProbe = null;
+function wmSafeInsets() {
+  if (!wmInsetProbe) {
+    wmInsetProbe = document.createElement('div');
+    wmInsetProbe.setAttribute('aria-hidden', 'true');
+    wmInsetProbe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;' +
+      'padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+    document.body.appendChild(wmInsetProbe);
+  }
+  const cs = getComputedStyle(wmInsetProbe);
+  return {
+    top: parseFloat(cs.paddingTop) || 0,
+    right: parseFloat(cs.paddingRight) || 0,
+    bottom: parseFloat(cs.paddingBottom) || 0,
+    left: parseFloat(cs.paddingLeft) || 0
+  };
+}
+function wmBounds() {
+  const de = document.documentElement;
+  const vw = de.clientWidth || window.innerWidth;
+  const vh = Math.min(window.innerHeight || de.clientHeight, de.clientHeight || window.innerHeight);
+  const ins = wmSafeInsets();
+  const left = Math.round(ins.left) + WM_MARGIN;
+  const right = Math.max(left + 1, vw - Math.round(ins.right) - WM_MARGIN);
+  const bottom = Math.max(1, vh - Math.round(ins.bottom) - WM_MARGIN);
+  let top = Math.round(ins.top) + WM_MARGIN;
+  const mb = document.querySelector('.menubar');
+  if (mb && !document.body.classList.contains('full-video-mode')) {
+    const r = mb.getBoundingClientRect();
+    if (r.height) {
+      const docBottom = r.bottom + (window.scrollY || 0);
+      top = Math.max(top, Math.min(Math.round(docBottom) + 2, Math.round(vh * 0.25)));
+    }
+  }
+  top = Math.min(top, bottom - 1);
+  return { left, top, right, bottom, width: right - left, height: bottom - top };
+}
+function wmClamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+// Fit a rect fully inside the bounds: shrink to fit first, then slide back on screen.
+function wmFitRect(l, t, w, h, b, posH) {
+  b = b || wmBounds();
+  const minW = Math.min(260, b.width);
+  const minH = Math.min(120, b.height);
+  w = wmClamp(Number.isFinite(w) ? w : 420, minW, b.width);
+  h = wmClamp(Number.isFinite(h) ? h : 380, minH, b.height);
+  const effH = Number.isFinite(posH) ? Math.min(posH, b.height) : h;
+  l = wmClamp(Number.isFinite(l) ? l : b.left, b.left, b.right - w);
+  t = wmClamp(Number.isFinite(t) ? t : b.top, b.top, b.bottom - effH);
+  return { left: Math.round(l), top: Math.round(t), width: Math.round(w), height: Math.round(h) };
+}
+function wmPersistFloat(w) {
+  if (!w || !w.id) return;
+  S.layout = S.layout || {};
+  S.layout[w.id] = S.layout[w.id] || {};
+  S.layout[w.id].floating = true;
+  S.layout[w.id].left = w.style.left;
+  S.layout[w.id].top = w.style.top;
+  S.layout[w.id].width = w.style.width;
+  if (!w.classList.contains('min')) S.layout[w.id].height = w.style.height;
+}
+// Keep one floating window fully on screen. Returns true if it had to move/shrink.
+function wmClampWindow(w, b) {
+  if (!w || !w.classList.contains('floating') || w.classList.contains('maximized')) return false;
+  b = b || wmBounds();
+  // Hidden (closed) windows are fitted from their saved inline geometry so they reopen on screen.
+  const shown = !w.hidden && !w.closest('[hidden]') && getComputedStyle(w).display !== 'none';
+  const r = shown ? w.getBoundingClientRect() : { left: NaN, top: NaN, width: 0, height: 0 };
+  const curL = parseFloat(w.style.left), curT = parseFloat(w.style.top);
+  const curW = parseFloat(w.style.width) || r.width || 420;
+  const curH = parseFloat(w.style.height) || r.height || 380;
+  const rolled = shown && w.classList.contains('min');
+  const fit = wmFitRect(Number.isFinite(curL) ? curL : r.left, Number.isFinite(curT) ? curT : r.top, curW, curH, b, rolled ? r.height : undefined);
+  const changed = fit.left !== Math.round(curL) || fit.top !== Math.round(curT) || fit.width !== Math.round(curW) || fit.height !== Math.round(curH);
+  if (changed) {
+    w.style.left = fit.left + 'px';
+    w.style.top = fit.top + 'px';
+    w.style.width = fit.width + 'px';
+    w.style.height = fit.height + 'px';
+  }
+  return changed;
+}
+function wmUpdateMetrics(b) {
+  b = b || wmBounds();
+  document.documentElement.style.setProperty('--wm-top', b.top + 'px');
+  return b;
+}
+// Re-fit everything after a resize, rotation, zoom, safe-area or browser-toolbar change.
+function wmReflow(persist) {
+  const b = wmUpdateMetrics();
+  let any = false;
+  document.querySelectorAll('.wnd.floating').forEach(w => {
+    if (wmClampWindow(w, b)) { any = true; if (persist !== false) wmPersistFloat(w); }
+  });
+  if (any && persist !== false) save(true);
+  return any;
+}
+let wmReflowRaf = 0;
+function wmScheduleReflow() {
+  if (wmReflowRaf) return;
+  wmReflowRaf = requestAnimationFrame(() => { wmReflowRaf = 0; wmReflow(); });
+}
+window.wmBounds = wmBounds;
+window.wmReflow = wmReflow;
+
 function updateDockSplitterVisibility() {
   const dockSplitter = document.getElementById('dockSplitter');
   const dock = document.getElementById('dock');
@@ -6704,6 +6822,13 @@ function updateDockSplitterVisibility() {
 function focusWindow(wnd) {
   if (!wnd) return;
   if (wnd.classList.contains('floating')) {
+    if (topZ >= WM_FLOAT_Z_MAX) {
+      // Renumber the stack (keeping its order) so z-index never climbs over menus/dialogs.
+      const stack = Array.from(document.querySelectorAll('.wnd.floating')).filter(w => w !== wnd)
+        .sort((a, b) => (parseInt(a.style.zIndex, 10) || 0) - (parseInt(b.style.zIndex, 10) || 0));
+      topZ = WM_FLOAT_Z_BASE;
+      stack.forEach(w => { w.style.zIndex = ++topZ; });
+    }
     topZ++;
     wnd.style.zIndex = topZ;
   } else {
@@ -6736,42 +6861,43 @@ document.querySelectorAll('.wnd').forEach(wnd => {
 function floatWindow(wnd, customX, customY) {
   if (!wnd) return;
   const wid = wnd.id;
-  const topBar = document.querySelector('.toolbar') || document.querySelector('.titlebar');
-  const minTop = Math.max(28, topBar ? topBar.getBoundingClientRect().bottom + 2 : 44);
+  const b = wmUpdateMetrics();
 
   let defW, defH, defL, defT;
   const prevFloat = (wid && S.layout && S.layout[wid] && S.layout[wid].lastFloat);
+  // Default size: the window's natural size within 300–520 × 220–500, never more than the screen.
+  // On narrow screens (phones) a floating window simply takes the full usable width.
+  const naturalSize = () => {
+    const rect = wnd.getBoundingClientRect();
+    const w = b.width < 560 ? b.width : wmClamp(rect.width || 420, 300, 520);
+    const h = wmClamp(rect.height || 380, 220, 500);
+    return [w, Math.min(h, b.height)];
+  };
 
   if (customX !== undefined || customY !== undefined) {
-    const rect = wnd.getBoundingClientRect();
-    defW = Math.max(300, Math.min(520, rect.width || 420));
-    defH = Math.max(220, Math.min(500, rect.height || 380));
-    defL = (customX !== undefined) ? customX : Math.max(40, (window.innerWidth - defW) / 2);
-    defT = (customY !== undefined) ? customY : Math.max(minTop, (window.innerHeight - defH) / 2);
+    [defW, defH] = naturalSize();
+    defL = (customX !== undefined) ? customX : b.left + (b.width - Math.min(defW, b.width)) / 2;
+    defT = (customY !== undefined) ? customY : b.top + (b.height - Math.min(defH, b.height)) / 2;
   } else if (prevFloat && prevFloat.left && prevFloat.top) {
     defL = parseFloat(prevFloat.left);
     defT = parseFloat(prevFloat.top);
     defW = parseFloat(prevFloat.width) || 420;
     defH = parseFloat(prevFloat.height) || 380;
-    defW = Math.max(260, Math.min(window.innerWidth - 12, defW));
-    defH = Math.max(120, Math.min(window.innerHeight - minTop - 12, defH));
-    defL = Math.max(4, Math.min(window.innerWidth - 80, defL));
-    defT = Math.max(minTop, Math.min(window.innerHeight - 36, defT));
   } else {
-    const rect = wnd.getBoundingClientRect();
-    defW = Math.max(300, Math.min(520, rect.width || 420));
-    defH = Math.max(220, Math.min(500, rect.height || 380));
-    defL = Math.max(40, (window.innerWidth - defW) / 2 + (Math.random() * 30 - 15));
-    defT = Math.max(minTop, (window.innerHeight - defH) / 2 + (Math.random() * 30 - 15));
+    [defW, defH] = naturalSize();
+    const jitter = b.width < 560 ? 0 : (Math.random() * 30 - 15);
+    defL = b.left + (b.width - Math.min(defW, b.width)) / 2 + jitter;
+    defT = b.top + (b.height - Math.min(defH, b.height)) / 2 + jitter;
   }
+  const fit = wmFitRect(defL, defT, defW, defH, b);
 
   wnd.classList.remove('docked', 'maximized');
   wnd.classList.add('floating');
   wnd.style.position = 'fixed';
-  wnd.style.left = Math.round(defL) + 'px';
-  wnd.style.top = Math.round(defT) + 'px';
-  wnd.style.width = Math.round(defW) + 'px';
-  wnd.style.height = Math.round(defH) + 'px';
+  wnd.style.left = fit.left + 'px';
+  wnd.style.top = fit.top + 'px';
+  wnd.style.width = fit.width + 'px';
+  wnd.style.height = fit.height + 'px';
 
   const dockBtn = wnd.querySelector('[data-dock]');
   if (dockBtn) { dockBtn.textContent = '📌'; dockBtn.title = 'Dock window (Attach to sidebar)'; }
@@ -6903,6 +7029,8 @@ function toggleMaximize(wnd, btn) {
       wnd.style.width = wnd._prevStyle.width;
       wnd.style.height = wnd._prevStyle.height;
     }
+    // The screen may have rotated/shrunk while maximised: bring the restored window back on screen.
+    if (wmClampWindow(wnd)) wmPersistFloat(wnd);
     if (targetBtn) { targetBtn.textContent = '□'; targetBtn.title = 'Maximise'; }
   }
 
@@ -6940,19 +7068,8 @@ document.querySelectorAll('[data-min]').forEach(b => {
     b.textContent = isMin ? '□' : '_';
     b.title = isMin ? 'Restore Window Body' : 'Minimise (Roll up)';
     if (!isMin) {
-      if (w.classList.contains('floating')) {
-        const rect = w.getBoundingClientRect();
-        const maxBottom = window.innerHeight - 28;
-        if (rect.bottom > maxBottom) {
-          const shiftUp = rect.bottom - maxBottom;
-          const topBar = document.querySelector('.toolbar') || document.querySelector('.titlebar');
-          const minTop = Math.max(28, topBar ? topBar.getBoundingClientRect().bottom + 2 : 44);
-          const newTop = Math.max(minTop, rect.top - shiftUp);
-          w.style.top = Math.round(newTop) + 'px';
-          if (w.id && S.layout && S.layout[w.id]) {
-            S.layout[w.id].top = w.style.top;
-          }
-        }
+      if (w.classList.contains('floating') && wmClampWindow(w)) {
+        wmPersistFloat(w);
       }
       focusWindow(w);
     }
@@ -7058,21 +7175,21 @@ function cascadeFloatingWindows() {
     status('No floating windows to cascade. Float windows using 🗔 first.');
     return;
   }
-  const topBar = document.querySelector('.toolbar') || document.querySelector('.titlebar');
-  const minTop = Math.max(28, topBar ? topBar.getBoundingClientRect().bottom + 4 : 48);
-  const startL = 40;
-  const step = 28;
-  const defW = Math.min(460, Math.max(300, Math.round(window.innerWidth * 0.48)));
-  const defH = Math.min(360, Math.max(220, Math.round(window.innerHeight * 0.46)));
+  const b = wmUpdateMetrics();
+  const n = floatingWnds.length;
+  // Step shrinks on small screens so every title bar stays visible and tappable.
+  const step = Math.max(12, Math.min(28, Math.floor(Math.min(b.width, b.height) / (n + 6))));
+  const defW = Math.min(b.width - step * (n - 1), Math.min(460, Math.max(300, Math.round(b.width * 0.48))));
+  const defH = Math.min(b.height - step * (n - 1), Math.min(360, Math.max(220, Math.round(b.height * 0.46))));
+  const startL = b.left + Math.min(36, Math.max(0, b.width - defW - step * (n - 1)));
 
   floatingWnds.forEach((w, i) => {
     if (w.classList.contains('maximized')) toggleMaximize(w);
-    const l = Math.min(window.innerWidth - defW - 20, startL + i * step);
-    const t = Math.min(window.innerHeight - defH - 30, minTop + i * step);
-    w.style.left = Math.round(l) + 'px';
-    w.style.top = Math.round(t) + 'px';
-    w.style.width = Math.round(defW) + 'px';
-    w.style.height = Math.round(defH) + 'px';
+    const fit = wmFitRect(startL + i * step, b.top + i * step, defW, defH, b);
+    w.style.left = fit.left + 'px';
+    w.style.top = fit.top + 'px';
+    w.style.width = fit.width + 'px';
+    w.style.height = fit.height + 'px';
     focusWindow(w);
     const wid = w.id;
     if (wid) {
@@ -7097,26 +7214,27 @@ function tileFloatingWindows() {
     status('No floating windows to tile. Float windows using 🗔 first.');
     return;
   }
-  const topBar = document.querySelector('.toolbar') || document.querySelector('.titlebar');
-  const minTop = Math.max(28, topBar ? topBar.getBoundingClientRect().bottom + 4 : 48);
-  const availW = window.innerWidth - 80;
-  const availH = window.innerHeight - minTop - 40;
+  const b = wmUpdateMetrics();
+  const gap = 6;
   const n = floatingWnds.length;
-  const cols = n > 2 ? 2 : n;
+  // Columns that fit at ≥260px each (1 on phones, 2 on tablets/desktop); rows share the height.
+  const maxCols = Math.max(1, Math.floor((b.width + gap) / (260 + gap)));
+  const cols = Math.min(n > 2 ? 2 : n, maxCols);
   const rows = Math.ceil(n / cols);
-  const cellW = Math.max(280, Math.floor(availW / cols));
-  const cellH = Math.max(180, Math.floor(availH / rows));
+  const cellW = Math.floor((b.width - gap * (cols - 1)) / cols);
+  const cellH = Math.max(Math.min(120, b.height), Math.floor((b.height - gap * (rows - 1)) / rows));
+  // If rows can't all fit at the minimum height, overlap them evenly so every title bar is still visible.
+  const rowStep = rows > 1 ? Math.min(cellH + gap, Math.floor((b.height - cellH) / (rows - 1))) : 0;
 
   floatingWnds.forEach((w, i) => {
     if (w.classList.contains('maximized')) toggleMaximize(w);
     const col = i % cols;
     const row = Math.floor(i / cols);
-    const l = 40 + col * (cellW + 8);
-    const t = minTop + row * (cellH + 8);
-    w.style.left = Math.round(l) + 'px';
-    w.style.top = Math.round(t) + 'px';
-    w.style.width = Math.round(cellW) + 'px';
-    w.style.height = Math.round(cellH) + 'px';
+    const fit = wmFitRect(b.left + col * (cellW + gap), b.top + row * rowStep, cellW, cellH, b);
+    w.style.left = fit.left + 'px';
+    w.style.top = fit.top + 'px';
+    w.style.width = fit.width + 'px';
+    w.style.height = fit.height + 'px';
     focusWindow(w);
     const wid = w.id;
     if (wid) {
@@ -7156,10 +7274,28 @@ document.querySelectorAll('.wnd-title').forEach(title => {
     const isAlreadyFloating = wnd.classList.contains('floating');
     hasTorn = isAlreadyFloating;
     const rect = dragInitialRect;
-    const dragStartLeft = isAlreadyFloating ? (parseFloat(wnd.style.left) || rect.left) : rect.left;
-    const dragStartTop = isAlreadyFloating ? (parseFloat(wnd.style.top) || rect.top) : rect.top;
-    const dragStartW = isAlreadyFloating ? (parseFloat(wnd.style.width) || rect.width) : rect.width;
-    const dragStartH = isAlreadyFloating ? (parseFloat(wnd.style.height) || rect.height) : rect.height;
+    let dragStartLeft = isAlreadyFloating ? (parseFloat(wnd.style.left) || rect.left) : rect.left;
+    let dragStartTop = isAlreadyFloating ? (parseFloat(wnd.style.top) || rect.top) : rect.top;
+    let dragStartW = isAlreadyFloating ? (parseFloat(wnd.style.width) || rect.width) : rect.width;
+    let dragStartH = isAlreadyFloating ? (parseFloat(wnd.style.height) || rect.height) : rect.height;
+    let dragBounds = null;
+    // Fingers jitter: need a slightly longer move before a docked window tears off on touch.
+    const tearDist = e.pointerType === 'touch' ? 10 : 4;
+
+    // Double-tap on a title bar maximises/restores (touch has no reliable dblclick).
+    if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+      const now = performance.now();
+      const lt = title._wmLastTap;
+      if (lt && now - lt.t < 320 && Math.hypot(e.clientX - lt.x, e.clientY - lt.y) < 24) {
+        title._wmLastTap = null;
+        title._wmTapMaxAt = now;
+        dragWnd = null;
+        toggleMaximize(wnd, title.querySelector('[data-max]'));
+        e.preventDefault();
+        return;
+      }
+      title._wmLastTap = { t: now, x: e.clientX, y: e.clientY };
+    }
 
     if (isAlreadyFloating) {
       dragWnd.classList.add('dragging');
@@ -7173,9 +7309,20 @@ document.querySelectorAll('.wnd-title').forEach(title => {
       const dx = ev.clientX - dragStartX;
       const dy = ev.clientY - dragStartY;
 
-      if (!hasTorn && Math.hypot(dx, dy) >= 4) {
+      if (!hasTorn && Math.hypot(dx, dy) >= tearDist) {
         hasTorn = true;
+        title._wmLastTap = null;
         if (!dragWnd.classList.contains('floating')) {
+          // A docked window can be taller/wider than the screen: shrink it to fit as it tears off,
+          // keeping the grabbed point of the title bar under the pointer.
+          dragBounds = wmBounds();
+          const fit = wmFitRect(dragStartLeft, dragStartTop, dragStartW, dragStartH, dragBounds);
+          if (fit.width < dragStartW) {
+            const grabX = Math.min(dragStartX - dragStartLeft, fit.width - 40);
+            dragStartLeft = dragStartX - Math.max(20, grabX);
+          }
+          dragStartW = fit.width;
+          dragStartH = fit.height;
           dragWnd.style.left = Math.round(dragStartLeft) + 'px';
           dragWnd.style.top = Math.round(dragStartTop) + 'px';
           dragWnd.style.width = Math.round(dragStartW) + 'px';
@@ -7191,17 +7338,12 @@ document.querySelectorAll('.wnd-title').forEach(title => {
       }
 
       if (hasTorn && dragWnd.classList.contains('floating')) {
-        let newLeft = dragStartLeft + dx;
-        let newTop = dragStartTop + dy;
-
-        const topBar = document.querySelector('.toolbar') || document.querySelector('.titlebar');
-        const minTop = Math.max(28, topBar ? topBar.getBoundingClientRect().bottom + 2 : 44);
-        const maxTop = window.innerHeight - 36;
-        const minLeft = -dragStartW + 80;
-        const maxLeft = window.innerWidth - 80;
-
-        newTop = Math.max(minTop, Math.min(maxTop, newTop));
-        newLeft = Math.max(minLeft, Math.min(maxLeft, newLeft));
+        // Keep the whole window (and so its title bar) on screen while dragging.
+        const b = dragBounds || (dragBounds = wmBounds());
+        const curW = Math.min(dragWnd.offsetWidth || dragStartW, b.width);
+        const curH = Math.min(dragWnd.offsetHeight || dragStartH, b.height);
+        const newLeft = wmClamp(dragStartLeft + dx, b.left, b.right - curW);
+        const newTop = wmClamp(dragStartTop + dy, b.top, b.bottom - curH);
 
         dragWnd.style.left = Math.round(newLeft) + 'px';
         dragWnd.style.top = Math.round(newTop) + 'px';
@@ -7273,9 +7415,7 @@ document.querySelectorAll('.wnd-title').forEach(title => {
       hasTorn = false;
     };
 
-    title.addEventListener('pointermove', onPointerMove);
-    title.addEventListener('pointerup', onPointerUp);
-    title.addEventListener('pointercancel', onPointerUp);
+    // Captured pointer events bubble from the title up to window, so one set of listeners is enough.
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerUp);
@@ -7283,6 +7423,7 @@ document.querySelectorAll('.wnd-title').forEach(title => {
 
   title.addEventListener('dblclick', e => {
     if (e.target.closest('button')) return;
+    if (title._wmTapMaxAt && performance.now() - title._wmTapMaxAt < 700) return; // already handled as a double-tap
     const wnd = title.closest('.wnd');
     const maxBtn = title.querySelector('[data-max]');
     toggleMaximize(wnd, maxBtn);
@@ -7329,6 +7470,7 @@ function initResizeHandle(el) {
     rStartW = isFloatingResize ? (parseFloat(wnd.style.width) || rect.width) : rect.width;
     rStartH = isFloatingResize ? (parseFloat(wnd.style.height) || rect.height) : (wnd.offsetHeight || rect.height);
 
+    let resizeBounds = null;
     const activeCursor = cursorClassMap[resizeDir] || 'resizing-nwse';
     document.body.classList.add(activeCursor);
 
@@ -7347,11 +7489,11 @@ function initResizeHandle(el) {
         return;
       }
 
-      const minW = 260;
-      const minH = 120;
-      const topBar = document.querySelector('.toolbar') || document.querySelector('.titlebar');
-      const minTop = Math.max(28, topBar ? topBar.getBoundingClientRect().bottom + 2 : 44);
-      const maxBottom = window.innerHeight - 28;
+      const b = resizeBounds || (resizeBounds = wmBounds());
+      const minW = Math.min(260, b.width);
+      const minH = Math.min(120, b.height);
+      const minTop = b.top;
+      const maxBottom = b.bottom;
 
       let newL = rStartL;
       let newT = rStartT;
@@ -7359,10 +7501,10 @@ function initResizeHandle(el) {
       let newH = rStartH;
 
       if (resizeDir.includes('e')) {
-        const maxW = Math.max(minW, window.innerWidth - rStartL - 6);
+        const maxW = Math.max(minW, b.right - rStartL);
         newW = Math.max(minW, Math.min(maxW, rStartW + dx));
       } else if (resizeDir.includes('w')) {
-        const minL = 4;
+        const minL = b.left;
         let clampedDx = Math.min(dx, rStartW - minW);
         if (rStartL + clampedDx < minL) {
           clampedDx = minL - rStartL;
@@ -7477,55 +7619,10 @@ if (S.dockWidth) {
   document.documentElement.style.setProperty('--dock-w', S.dockWidth + 'px');
 }
 
-// Keep floating windows clamped within viewport on browser resize or zoom (125%, 150%, 175%)
+// Keep floating windows clamped within viewport on browser resize, zoom (125%, 150%, 175%),
+// phone rotation, iOS toolbar show/hide and safe-area changes.
 window.addEventListener('resize', () => {
-  const topBar = document.querySelector('.toolbar') || document.querySelector('.titlebar');
-  const minTop = Math.max(28, topBar ? topBar.getBoundingClientRect().bottom + 2 : 44);
-  const maxTop = Math.max(minTop, window.innerHeight - 36);
-
-  document.querySelectorAll('.wnd.floating:not(.maximized)').forEach(w => {
-    const curL = parseFloat(w.style.left) || w.getBoundingClientRect().left;
-    const curT = parseFloat(w.style.top) || w.getBoundingClientRect().top;
-    let curW = parseFloat(w.style.width) || w.getBoundingClientRect().width;
-    let curH = parseFloat(w.style.height) || w.getBoundingClientRect().height;
-    let changed = false;
-
-    const maxW = Math.max(260, window.innerWidth - 12);
-    if (curW > maxW) {
-      curW = maxW;
-      w.style.width = Math.round(curW) + 'px';
-      changed = true;
-    }
-
-    const maxH = Math.max(120, window.innerHeight - minTop - 12);
-    if (curH > maxH && !w.classList.contains('min')) {
-      curH = maxH;
-      w.style.height = Math.round(curH) + 'px';
-      changed = true;
-    }
-
-    const maxAllowedLeft = Math.max(4, window.innerWidth - curW - 8);
-    let newL = curL;
-    if (newL > maxAllowedLeft) { newL = maxAllowedLeft; changed = true; }
-    if (newL < 4) { newL = 4; changed = true; }
-
-    let newT = curT;
-    const maxAllowedTop = Math.max(minTop, window.innerHeight - (w.classList.contains('min') ? 36 : Math.min(curH, 80)));
-    if (newT > maxAllowedTop) { newT = maxAllowedTop; changed = true; }
-    if (newT < minTop) { newT = minTop; changed = true; }
-
-    if (changed) {
-      w.style.left = Math.round(newL) + 'px';
-      w.style.top = Math.round(newT) + 'px';
-      if (w.id && S.layout && S.layout[w.id]) {
-        S.layout[w.id].left = w.style.left;
-        S.layout[w.id].top = w.style.top;
-        S.layout[w.id].width = w.style.width;
-        if (!w.classList.contains('min')) S.layout[w.id].height = w.style.height;
-        save(true);
-      }
-    }
-  });
+  wmReflow();
 
   if (S.dockWidth) {
     const maxDockW = Math.min(680, Math.max(280, Math.round(window.innerWidth * 0.65)));
@@ -7535,6 +7632,10 @@ window.addEventListener('resize', () => {
 
   updateDockSplitterVisibility();
 });
+window.addEventListener('orientationchange', () => { wmScheduleReflow(); setTimeout(wmScheduleReflow, 350); });
+if (window.visualViewport) window.visualViewport.addEventListener('resize', wmScheduleReflow);
+window.addEventListener('pageshow', wmScheduleReflow);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(wmScheduleReflow).catch(() => {});
 
 // Retro Window Manager Keyboard Shortcuts: F6 (Cycle), Alt+F4 / Ctrl+F4 (Close), Escape (Close/Cancel)
 window.addEventListener('keydown', e => {
@@ -7563,8 +7664,12 @@ window.addEventListener('keydown', e => {
       closeDialog(openModal);
       return;
     }
-    // 2. If user is inside an input, textarea or contenteditable, don't close the window
-    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable)) {
+    // 2. An open drop-down menu (or focus in the menu bar) owns Escape: it closes the menu, not the window.
+    if (document.querySelector('.menu') || (e.target && e.target.closest && e.target.closest('#menubar'))) {
+      return;
+    }
+    // 3. If user is inside an input, textarea, select or contenteditable, don't close the window
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT' || e.target.isContentEditable)) {
       return;
     }
     // 3. Full-video mode
@@ -7680,6 +7785,8 @@ if (S.layout) {
       if (maxBtn) { maxBtn.textContent = '❐'; maxBtn.title = 'Restore Window'; }
     }
   });
+  // Saved positions may come from a bigger screen or the other orientation: fit them to this one.
+  wmReflow();
 
   const activeId = S.layout.activeWindow;
   const activeEl = activeId ? document.getElementById(activeId) : null;
