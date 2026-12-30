@@ -6333,7 +6333,6 @@ async function recStart(){
   REC.chunks=[];REC.bytes=0;REC.mode=S.recMode;
   r.ondataavailable=e=>{if(e.data&&e.data.size){REC.chunks.push(e.data);REC.bytes+=e.data.size}};
   r.onstop=finishTake;r.onerror=e=>status('Recording error: '+((e.error&&e.error.message)||'unknown'));
-  r.onstart=()=>{if(REC.state==='rec'&&REC.acc===0)REC.seg=performance.now()};
   try{r.start(1000)}catch(e){fail('Recording couldn’t start: '+e.message);return}
   REC.rec=r;REC.mime=r.mimeType||mime;REC.acc=0;REC.seg=performance.now();REC.state='rec';REC.count=0;beep(1760);
   status(`Recording ${S.recMode==='av'?(disp?'the whole app':'video')+' · '+S.frame+' '+recSize().join('×'):'sound'}${MIC.stream?' with your mic':''}. Shift+R stops.`);updateRecUI();
@@ -6341,7 +6340,7 @@ async function recStart(){
 function recPause(){if(!REC.rec)return;if(REC.state==='rec'){try{REC.rec.pause()}catch(e){return}REC.acc+=performance.now()-REC.seg;REC.state='paused';status('Paused.')}else if(REC.state==='paused'){try{REC.rec.resume()}catch(e){return}REC.seg=performance.now();REC.state='rec';status('Recording.')}updateRecUI()}
 function recStop(){
   if(REC.state==='count'||REC.state==='arming'){REC.state='idle';REC.count=0;recCleanup();updateRecUI();status('Recording cancelled.');return}
-  if(!REC.rec)return;if(REC.state==='rec')REC.acc+=performance.now()-REC.seg;REC.state='stopping';try{REC.rec.stop()}catch(e){finishTake()}updateRecUI();
+  if(!REC.rec||REC.state==='stopping')return;if(REC.state==='rec')REC.acc+=performance.now()-REC.seg;REC.state='stopping';try{REC.rec.stop()}catch(e){finishTake()}updateRecUI();
 }
 /* Chrome writes WebM without a Duration, so players can't show length or seek.
    Insert Info/Duration (ms, TimecodeScale 1e6) into the EBML header. */
