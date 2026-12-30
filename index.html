@@ -150,8 +150,9 @@ input[type=range]::-moz-range-thumb{width:11px;height:21px;background:var(--face
 .played{display:flex;align-items:center;gap:8px;background:var(--face);box-shadow:var(--raised);padding:5px 8px}
 .played b{flex:none;font-weight:400}
 .history{display:flex;gap:3px;overflow-x:auto;flex:1;min-width:0;padding:2px;background:var(--paper);box-shadow:var(--field);min-height:28px;align-items:center}
-.hchip{flex:none;padding:1px 7px;background:var(--c);color:var(--on);font:700 13px/1.4 var(--font-px);border:1px solid var(--ink)}
-.hist-empty{color:var(--shade);padding:0 6px;white-space:nowrap}
+.hchip{flex:none;padding:1px 7px;background:var(--c);color:var(--on);font:700 13px/1.4 var(--font-px);border:1px solid var(--ink);border-radius:0;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.hchip:active{filter:brightness(.85)}
+.hist-empty{color:var(--shade);padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 /* child windows */
 .dock{display:flex;flex-direction:column;gap:8px;min-width:0}
 .wnd{background:var(--face);box-shadow:var(--raised);padding:3px;min-width:0;position:relative}
@@ -505,7 +506,33 @@ textarea{width:100%;min-height:300px;resize:vertical;font-family:var(--font-mono
 .mod small{display:block;font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mod span:nth-child(2){min-width:0;flex:1}
 .pal-side{display:flex;flex-direction:column;gap:4px;justify-content:center;flex:none}
-@media (max-width:900px){.pal-side{flex-direction:row;flex-wrap:wrap}}
+@media (max-width:900px){.pal-side{flex-direction:row;flex-wrap:wrap}.pal-side .btn98{flex:1 1 0;min-height:36px}}
+/* phones: 4 x 2 pads (7 chords + Mute) that stay readable at 320px, compact modifier buttons */
+@media (max-width:520px){
+  .slot{padding:2px}
+  .sw{padding:2px 4px 1px}
+  .slot-in,.slot.mute .bigname{font-size:clamp(17px,5.4vw,22px)}
+  .slot-meta{padding:0 1px;gap:2px}
+  .slot-meta .how{display:none}
+  .slot-meta .glyph svg{width:20px;height:15px}
+  .mod{padding:3px 4px;gap:4px;min-height:40px}
+  .mod b{font-size:12px}
+  .mod small{display:none}
+  .mod .glyph svg{width:20px;height:15px}
+  .mod .key{display:none}
+  .played{padding:4px 6px;gap:5px}
+}
+@media (max-width:360px){.mod .glyph{display:none}.sw .roman{font-size:11px}}
+/* landscape phones: one row of 8 pads and one row of 6 modifiers so the instrument fits the short screen */
+@media (max-height:500px) and (min-width:600px) and (orientation:landscape){
+  .slots{grid-template-columns:repeat(8,minmax(0,1fr))}
+  .mods{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .slot-meta .how,.mod small{display:none}
+  .slot-in,.slot.mute .bigname{font-size:20px}
+  .mod{padding:2px 4px;min-height:34px}
+  .mod b{font-size:12px}
+  .pal-side .btn98{min-height:30px}
+}
 /* status bar */
 .status{padding-block:3px;border-top:1px solid var(--hi)}
 .st-in{display:flex;gap:3px;flex-wrap:wrap}
@@ -573,7 +600,7 @@ body.full-video-mode .exit-full-video{display:block}
   .tools{display:flex;flex-wrap:wrap;gap:2px}
   .dock{width:100%;max-width:none}
   .pal-grid{grid-template-columns:1fr}
-  .slots{grid-template-columns:repeat(7,1fr);overflow-x:auto}
+  .slots{grid-template-columns:repeat(4,minmax(0,1fr))}
   .wnd.floating{max-width:96vw}
 }
 
