@@ -14,7 +14,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&amp;family=Pixelify+Sans:wght@500;700&amp;display=swap">
   <style>
-  :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+  /* Safe areas (notch / home indicator) are padded by the title bar and status bar themselves, so their colour runs edge to edge. */
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   body{margin:0}
   img{max-width:100%}
 /* Layout: one maximised Win98 "Paint" window across the whole browser. Toolbox | camera canvas | docked child windows; chord pads live in the colour palette; status bar at the foot. Single deliberate light look. */
@@ -73,10 +74,10 @@ button{cursor:pointer}
 
 .band{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 /* title bar */
-.titlebar{background:var(--titlebar-bg,linear-gradient(90deg,var(--navy),var(--navy2)));color:var(--title-ink,#111111);padding-block:4px}
-.tb-in{display:flex;align-items:center;gap:8px;min-height:26px}
+.titlebar{background:var(--titlebar-bg,linear-gradient(90deg,var(--navy),var(--navy2)));color:var(--title-ink,#111111);padding-block:max(4px,env(safe-area-inset-top,0px)) 4px}
+.tb-in{display:flex;align-items:center;gap:8px;min-height:26px;min-width:0}
 .tb-in svg{flex:none}
-.tb-in h1{margin:0;font-size:15px;font-weight:700;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-in h1{margin:0;min-width:0;font-size:15px;font-weight:700;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tb-in .doc{font-weight:400;opacity:.85;font-size:13px;white-space:nowrap}
 .tb-btns{margin-left:auto;display:flex;gap:2px}
 .tb-btns span{width:20px;height:18px;background:var(--face);box-shadow:var(--raised);display:grid;place-items:center;color:var(--ink);font:700 11px/1 var(--font-ui)}
@@ -88,7 +89,7 @@ button{cursor:pointer}
 .mb-btn{border:0;background:transparent;padding:4px 9px;margin:2px 0}
 .mb-btn u{text-decoration:underline}
 .mb-btn[aria-expanded="true"]{background:var(--sel);color:var(--sel-ink)}
-.menu{position:absolute;left:0;top:100%;z-index:50;min-width:230px;background:var(--face);box-shadow:var(--raised),3px 3px 0 rgba(0,0,0,.25);padding:3px;display:flex;flex-direction:column}
+.menu{position:absolute;left:0;top:100%;z-index:9500;min-width:min(230px,calc(100vw - 8px));max-width:calc(100vw - 8px);overflow-y:auto;overscroll-behavior:contain;background:var(--face);box-shadow:var(--raised),3px 3px 0 rgba(0,0,0,.25);padding:3px;display:flex;flex-direction:column}
 .menu button{border:0;background:transparent;text-align:left;padding:4px 22px 4px 24px;display:flex;justify-content:space-between;gap:24px;position:relative;white-space:nowrap}
 .menu button:hover,.menu button:focus-visible{background:var(--sel);color:var(--sel-ink);outline:none}
 .menu button[aria-checked="true"]::before{content:"✓";position:absolute;left:8px;font-weight:700}
@@ -127,7 +128,7 @@ input[type=range]::-moz-range-thumb{width:11px;height:21px;background:var(--face
 /* body */
 .main{padding-block:8px}
 .body-in{display:grid;gap:8px;grid-template-columns:auto minmax(0,1fr) minmax(330px,430px);align-items:start}
-@media (max-width:1180px){.body-in{grid-template-columns:auto minmax(0,1fr)}.dock{grid-column:1/-1;display:grid!important;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));align-items:start}}
+@media (max-width:1180px){.body-in{grid-template-columns:auto minmax(0,1fr)}.dock{grid-column:1/-1;display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));align-items:start}}
 @media (max-width:720px){.body-in{grid-template-columns:minmax(0,1fr)}.toolbox{flex-direction:row!important;overflow-x:auto}.tools{grid-template-columns:repeat(8,34px)!important}.optbox{min-width:150px}}
 .toolbox{min-width:0;max-width:100%;display:flex;flex-direction:column;gap:6px;padding:4px 3px;box-shadow:inset 1px 1px var(--hi),inset -1px -1px var(--shade)}
 .tools{display:grid;grid-template-columns:repeat(2,34px);gap:0}
@@ -168,7 +169,7 @@ body:not(.dj-mode) .body-in.dock-collapsed {
 @media (max-width: 1180px) {
   .body-in { grid-template-columns: auto minmax(0, 1fr) !important; }
   .dock-splitter { display: none !important; }
-  .dock { grid-column: 1 / -1; display: grid !important; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); align-items: start; }
+  .dock { grid-column: 1 / -1; display: grid !important; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); align-items: start; }
 }
 @media (max-width: 720px) {
   .body-in { grid-template-columns: minmax(0, 1fr) !important; }
@@ -214,21 +215,25 @@ body:not(.dj-mode) .body-in.dock-collapsed {
   position: fixed !important;
   z-index: 100;
   box-shadow: 3px 3px 12px rgba(0,0,0,0.35), var(--raised) !important;
-  min-width: 280px;
-  max-width: 98vw;
-  max-height: calc(100vh - 64px);
+  min-width: min(260px, calc(100vw - 8px));
+  max-width: calc(100vw - 8px);
+  max-height: calc(100vh - var(--wm-top, 8px) - 4px);
+  max-height: calc(100dvh - var(--wm-top, 8px) - 4px);
 }
+/* Floating windows scroll their own body instead of spilling outside the frame. */
+.wnd.floating:not(.min) > .wnd-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.wnd.floating > .wnd-title { flex: none; }
 .wnd.maximized {
   position: fixed !important;
-  top: 52px !important;
-  left: 4px !important;
-  right: 4px !important;
-  bottom: 28px !important;
+  top: var(--wm-top, 52px) !important;
+  left: calc(env(safe-area-inset-left, 0px) + 4px) !important;
+  right: calc(env(safe-area-inset-right, 0px) + 4px) !important;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 4px) !important;
   width: auto !important;
   height: auto !important;
   max-width: none !important;
   max-height: none !important;
-  z-index: 9998 !important;
+  z-index: 9000 !important;
   box-shadow: 3px 3px 12px rgba(0,0,0,0.5), var(--raised) !important;
   display: flex !important;
   flex-direction: column !important;
@@ -353,6 +358,13 @@ body:not(.dj-mode) .body-in.dock-collapsed {
   height: 16px;
   cursor: nesw-resize;
   z-index: 16;
+}
+.wnd .resizer-corner.sw {
+  /* the palette's .sw swatch class would otherwise paint this handle as a coloured box */
+  background: none;
+  border: 0;
+  padding: 0;
+  outline: 0;
 }
 .wnd.floating .resizer-corner.sw {
   display: block;
@@ -505,19 +517,25 @@ textarea{width:100%;min-height:300px;resize:vertical;font-family:var(--font-mono
 .pal-side{display:flex;flex-direction:column;gap:4px;justify-content:center;flex:none}
 @media (max-width:900px){.pal-side{flex-direction:row;flex-wrap:wrap}}
 /* status bar */
-.status{padding-block:3px;border-top:1px solid var(--hi)}
+.status{padding-block:3px max(3px,env(safe-area-inset-bottom,0px));border-top:1px solid var(--hi)}
 .st-in{display:flex;gap:3px;flex-wrap:wrap}
 .st{box-shadow:inset 1px 1px var(--shade),inset -1px -1px var(--hi);padding:2px 8px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.st.msg{flex:1;min-width:200px;overflow:hidden;text-overflow:ellipsis}
+.st.msg{flex:1;min-width:min(200px,100%);overflow:hidden;text-overflow:ellipsis}
 .st.rec{color:var(--rec);font-weight:700}
 /* dialogs */
-.modal{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:rgba(0,0,0,.25);padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
-.dlg{width:min(720px,100%);max-height:calc(100vh - 40px);display:flex;flex-direction:column;background:var(--face);box-shadow:var(--raised),4px 4px 0 rgba(0,0,0,.35);padding:3px}
-.dlg .wnd-body{overflow:auto}
+.modal{position:fixed;inset:0;z-index:10000;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;overscroll-behavior:contain;background:rgba(0,0,0,.25);padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.dlg{width:min(720px,100%);min-width:0;max-width:100%;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;background:var(--face);box-shadow:var(--raised),4px 4px 0 rgba(0,0,0,.35);padding:3px}
+.dlg .wnd-body{overflow:auto;min-height:0;flex:1 1 auto}
+.dlg .wnd-title{cursor:default;background:var(--titlebar-bg,linear-gradient(90deg,var(--navy),var(--navy2)));color:var(--title-ink,#111111)}
+.dlg .wnd-title>button{margin-left:auto;flex:none;width:18px;height:16px;border:0;background:var(--face);box-shadow:var(--raised);color:var(--ink);font:700 11px/1 var(--font-ui);padding:0;display:grid;place-items:center}
+.dlg .wnd-title>button:active{box-shadow:var(--pressed)}
+.dlg .tabs{overflow-x:auto;scrollbar-width:none;flex:none}
+.dlg .tabs::-webkit-scrollbar{display:none}
+.dlg .tabs button{flex:none;white-space:nowrap}
 .dlg.small{width:min(460px,100%)}
 .dlg-foot{display:flex;justify-content:flex-end;gap:6px;padding:8px}
 .dlg-foot .btn98{min-width:76px}
-.opt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px 18px}
+.opt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:12px 18px}
 .field{display:grid;gap:4px;min-width:0}
 .frow{display:flex;justify-content:space-between;gap:8px}
 .frow output{font-family:var(--font-mono);font-size:11px;color:var(--muted)}
@@ -551,16 +569,16 @@ body.full-video-mode #dock,
 body.full-video-mode #dockSplitter,
 body.full-video-mode .palette,
 body.full-video-mode .status{display:none!important}
-body.full-video-mode .main{padding:0!important;margin:0!important;max-width:none!important;width:100vw!important;height:100vh!important}
+body.full-video-mode .main{padding:0!important;margin:0!important;max-width:none!important;width:100vw!important;height:100vh!important;height:100dvh!important}
 body.full-video-mode .body-in,
 body.full-video-mode .work,
-body.full-video-mode .canvas-wrap{width:100vw!important;height:100vh!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}
-body.full-video-mode #out{width:100vw!important;height:100vh!important;object-fit:contain;background:#000}
-.exit-full-video{display:none;position:fixed;top:10px;right:10px;z-index:10005;padding:6px 14px;font-weight:700;background:var(--face);box-shadow:var(--raised);cursor:pointer;font-family:var(--font-ui);font-size:12px}
+body.full-video-mode .canvas-wrap{width:100vw!important;height:100vh!important;height:100dvh!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}
+body.full-video-mode #out{width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;object-fit:contain;background:#000}
+.exit-full-video{display:none;position:fixed;top:max(10px,env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));z-index:10005;padding:6px 14px;font-weight:700;background:var(--face);box-shadow:var(--raised);cursor:pointer;font-family:var(--font-ui);font-size:12px}
 body.full-video-mode .exit-full-video{display:block}
 
 /* studio quick-hud for live parameters */
-.studio-quick-hud{position:fixed;bottom:36px;right:12px;z-index:9999;background:var(--face);box-shadow:var(--raised);padding:4px 8px;display:flex;align-items:center;gap:8px;font-size:11px}
+.studio-quick-hud{position:fixed;bottom:calc(36px + env(safe-area-inset-bottom,0px));right:max(12px,env(safe-area-inset-right,0px));max-width:calc(100vw - 24px);flex-wrap:wrap;z-index:9600;background:var(--face);box-shadow:var(--raised);padding:4px 8px;display:flex;align-items:center;gap:8px;font-size:11px}
 .studio-quick-hud label{display:flex;align-items:center;gap:4px;font-weight:700}
 .studio-quick-hud input[type="range"]{width:56px;height:14px}
 
@@ -572,7 +590,63 @@ body.full-video-mode .exit-full-video{display:block}
   .dock{width:100%;max-width:none}
   .pal-grid{grid-template-columns:1fr}
   .slots{grid-template-columns:repeat(7,1fr);overflow-x:auto}
-  .wnd.floating{max-width:96vw}
+  /* One column up to tablet portrait: a full-width toolbox row must not squeeze the camera column. */
+  .body-in,body:not(.dj-mode) .body-in.dock-collapsed{grid-template-columns:minmax(0,1fr)!important}
+  .toolbox{flex-direction:row!important;flex-wrap:wrap;overflow-x:auto}
+  .optbox{flex:1 1 180px;width:auto;min-width:0!important;min-height:0;flex-direction:row;align-items:center;gap:8px;text-align:left}
+  .optbox input[type=range]{flex:1;min-width:60px}
+}
+/* Toolbar: one horizontally scrolling row on phones (portrait and landscape) instead of a wall of
+   wrapped buttons that pushes the camera off the first screen. */
+@media (max-width:720px), (max-height:500px) and (max-width:1100px){
+  .tbar-in{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:1px;
+    -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}
+  .tbar-in::-webkit-scrollbar{display:none}
+  .tbar-in>*{flex:none}
+  .toolbar{padding-block:4px}
+}
+/* Short landscape phones: let the camera use the height that the compact chrome frees up. */
+@media (max-height:500px) and (orientation:landscape){
+  #out{max-width:min(100%,calc((100vh - 150px) * var(--ar,1.7778)))}
+  .main{padding-block:4px}
+}
+/* Phones: tighter gutters, drop decorative title-bar chrome so the mode switch always fits. */
+@media (max-width:600px){
+  .band{padding-left:max(6px,env(safe-area-inset-left,0px));padding-right:max(6px,env(safe-area-inset-right,0px))}
+  .tb-in{gap:6px}
+  .tb-in .doc,.tb-btns{display:none}
+  .tb-in h1{flex:1 1 auto}
+  .tb-in .mode-switch-box{margin-right:0;flex:none}
+  .tb-in .mode-btn{padding:2px 6px}
+  .main{padding-block:6px}
+  .work{padding:6px}
+  .canvas-wrap{padding:6px}
+  .mb-btn{padding-inline:7px}
+  .played{flex-wrap:wrap}
+}
+@media (max-width:360px){
+  .tb-in h1{font-size:13px}
+  .tb-in .mode-btn{font-size:10px;padding:2px 4px}
+  .mb-btn{padding-inline:5px}
+}
+/* Touch: finger-sized targets for window chrome, menus and dialogs; docked title bars let the page
+   scroll vertically (a sideways drag still tears the window off). */
+@media (pointer:coarse){
+  .mb-btn{min-height:40px;min-width:40px;margin:0}
+  .tool{width:40px;height:40px}
+  .menu button{min-height:40px;align-items:center}
+  .tb-in .mode-btn{min-height:36px}
+  .wnd-btns{gap:4px}
+  .wnd-btns button,.dlg .wnd-title>button{width:40px;height:36px;font-size:14px}
+  .wnd-title{min-height:40px}
+  .wnd:not(.floating) > .wnd-title{touch-action:pan-y}
+  .wnd.floating .resizer-handle.se{width:28px;height:28px}
+  .wnd.floating .resizer-corner{width:24px;height:24px}
+  .wnd.floating .resizer-edge.n,.wnd.floating .resizer-edge.s{height:10px}
+  .wnd.floating .resizer-edge.e,.wnd.floating .resizer-edge.w{width:10px}
+  .toolbar .btn98,.toolbar .sel98 select{min-height:40px}
+  .dlg-foot .btn98{min-height:40px}
+  .exit-full-video{min-height:44px}
 }
 
 /* ---------- DJ Console & Mode Switcher CSS ---------- */
@@ -1280,19 +1354,22 @@ body.dj-mode .dj-workspace {
 /* Window Maximized & Minimized Styles */
 .wnd.maximized {
   position: fixed !important;
-  top: 56px !important;
-  left: 6px !important;
-  right: 6px !important;
-  bottom: 6px !important;
+  top: var(--wm-top, 56px) !important;
+  left: calc(env(safe-area-inset-left, 0px) + 4px) !important;
+  right: calc(env(safe-area-inset-right, 0px) + 4px) !important;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 4px) !important;
   width: auto !important;
   height: auto !important;
-  z-index: 9999 !important;
+  max-width: none !important;
+  max-height: none !important;
+  z-index: 9000 !important;
   box-shadow: 2px 2px 0 var(--dark), 1px 1px 0 var(--shade), var(--raised) !important;
   display: flex !important;
   flex-direction: column !important;
 }
 .wnd.maximized .wnd-body {
   flex: 1 !important;
+  min-height: 0 !important;
   overflow-y: auto !important;
 }
 .wnd.min .wnd-body {
