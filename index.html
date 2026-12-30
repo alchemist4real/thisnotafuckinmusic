@@ -1306,9 +1306,21 @@ body.dj-mode .dj-workspace {
 .crate-tree-item { min-height: 22px; }
 
 .dj-deck.deck-drop-over { outline: 2px dashed var(--navy); outline-offset: -3px; background: rgba(0, 0, 128, 0.08); }
+@media (max-width: 768px) {
+  /* stacked crate: folders become a swipeable chip row instead of a tall tree */
+  .crate-tree { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--shade); padding: 4px; scrollbar-width: thin; }
+  .crate-tree-item { flex: 0 0 auto; white-space: nowrap; }
+  .crate-wrap { gap: 0; }
+  .crate-list { max-height: 50vh; }
+  #wCrateExplorer .wnd-body > div:last-child { flex-wrap: wrap; gap: 2px 8px; }
+}
 @media (max-width: 480px) {
   .crate-table th:nth-child(3), .crate-table td:nth-child(3),
+  .crate-table th:nth-child(4), .crate-table td:nth-child(4),
   .crate-table th:nth-child(6), .crate-table td:nth-child(6) { display: none; }
+  .crate-table td:first-child { white-space: normal; min-width: 96px; line-height: 1.2; }
+  .crate-table th, .crate-table td { padding-left: 4px; padding-right: 4px; }
+  .btn-quick-load { margin-right: 0; }
 }
 
 /* Phones: decks side by side, mixer full width underneath */
