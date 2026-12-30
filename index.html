@@ -8414,7 +8414,26 @@ function initDJAudio() {
   DJ.limiter.attack.value = 0.002;
   DJ.limiter.release.value = 0.05;
 
-  DJ.masterBus.connect(DJ.limiter);
+  // Chromium's DynamicsCompressor adds automatic makeup gain and ratio 20 is not
+  // infinite, so a hot sum (two decks + rolls) still lands above 0 dBFS. A soft-knee
+  // ceiling in front of it keeps the compressor's input under ~-1 dBFS: untouched
+  // below 0.6, rounded off towards 0.9. Pre-scaled by 1/4 so inputs up to +12 dB
+  // still map onto the curve instead of hard-clamping at its ends.
+  DJ.limiterPre = ctx.createGain();
+  DJ.limiterPre.gain.value = 0.25;
+  DJ.limiterClip = ctx.createWaveShaper();
+  {
+    const n = 8192, curve = new Float32Array(n), K = 0.6, R = 0.3;
+    for (let i = 0; i < n; i++) {
+      const u = ((i / (n - 1)) * 2 - 1) * 4, a = Math.abs(u);
+      curve[i] = a <= K ? u : Math.sign(u) * (K + R * Math.tanh((a - K) / R));
+    }
+    DJ.limiterClip.curve = curve;
+    DJ.limiterClip.oversample = '2x';
+  }
+  DJ.masterBus.connect(DJ.limiterPre);
+  DJ.limiterPre.connect(DJ.limiterClip);
+  DJ.limiterClip.connect(DJ.limiter);
   DJ.limiter.connect(A.master);
 
   if (DJ.samplerLimiter) {
