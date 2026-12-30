@@ -14,7 +14,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&amp;family=Pixelify+Sans:wght@500;700&amp;display=swap">
   <style>
-  :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+  /* Safe areas (notch / home indicator) are padded by the title bar and status bar themselves, so their colour runs edge to edge. */
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   body{margin:0}
   img{max-width:100%}
 /* Layout: one maximised Win98 "Paint" window across the whole browser. Toolbox | camera canvas | docked child windows; chord pads live in the colour palette; status bar at the foot. Single deliberate light look. */
@@ -73,10 +74,10 @@ button{cursor:pointer}
 
 .band{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 /* title bar */
-.titlebar{background:var(--titlebar-bg,linear-gradient(90deg,var(--navy),var(--navy2)));color:var(--title-ink,#111111);padding-block:4px}
-.tb-in{display:flex;align-items:center;gap:8px;min-height:26px}
+.titlebar{background:var(--titlebar-bg,linear-gradient(90deg,var(--navy),var(--navy2)));color:var(--title-ink,#111111);padding-block:max(4px,env(safe-area-inset-top,0px)) 4px}
+.tb-in{display:flex;align-items:center;gap:8px;min-height:26px;min-width:0}
 .tb-in svg{flex:none}
-.tb-in h1{margin:0;font-size:15px;font-weight:700;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-in h1{margin:0;min-width:0;font-size:15px;font-weight:700;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tb-in .doc{font-weight:400;opacity:.85;font-size:13px;white-space:nowrap}
 .tb-btns{margin-left:auto;display:flex;gap:2px}
 .tb-btns span{width:20px;height:18px;background:var(--face);box-shadow:var(--raised);display:grid;place-items:center;color:var(--ink);font:700 11px/1 var(--font-ui)}
@@ -88,7 +89,7 @@ button{cursor:pointer}
 .mb-btn{border:0;background:transparent;padding:4px 9px;margin:2px 0}
 .mb-btn u{text-decoration:underline}
 .mb-btn[aria-expanded="true"]{background:var(--sel);color:var(--sel-ink)}
-.menu{position:absolute;left:0;top:100%;z-index:50;min-width:230px;background:var(--face);box-shadow:var(--raised),3px 3px 0 rgba(0,0,0,.25);padding:3px;display:flex;flex-direction:column}
+.menu{position:absolute;left:0;top:100%;z-index:9500;min-width:min(230px,calc(100vw - 8px));max-width:calc(100vw - 8px);overflow-y:auto;overscroll-behavior:contain;background:var(--face);box-shadow:var(--raised),3px 3px 0 rgba(0,0,0,.25);padding:3px;display:flex;flex-direction:column}
 .menu button{border:0;background:transparent;text-align:left;padding:4px 22px 4px 24px;display:flex;justify-content:space-between;gap:24px;position:relative;white-space:nowrap}
 .menu button:hover,.menu button:focus-visible{background:var(--sel);color:var(--sel-ink);outline:none}
 .menu button[aria-checked="true"]::before{content:"✓";position:absolute;left:8px;font-weight:700}
@@ -127,7 +128,7 @@ input[type=range]::-moz-range-thumb{width:11px;height:21px;background:var(--face
 /* body */
 .main{padding-block:8px}
 .body-in{display:grid;gap:8px;grid-template-columns:auto minmax(0,1fr) minmax(330px,430px);align-items:start}
-@media (max-width:1180px){.body-in{grid-template-columns:auto minmax(0,1fr)}.dock{grid-column:1/-1;display:grid!important;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));align-items:start}}
+@media (max-width:1180px){.body-in{grid-template-columns:auto minmax(0,1fr)}.dock{grid-column:1/-1;display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));align-items:start}}
 @media (max-width:720px){.body-in{grid-template-columns:minmax(0,1fr)}.toolbox{flex-direction:row!important;overflow-x:auto}.tools{grid-template-columns:repeat(8,34px)!important}.optbox{min-width:150px}}
 .toolbox{min-width:0;max-width:100%;display:flex;flex-direction:column;gap:6px;padding:4px 3px;box-shadow:inset 1px 1px var(--hi),inset -1px -1px var(--shade)}
 .tools{display:grid;grid-template-columns:repeat(2,34px);gap:0}
@@ -168,7 +169,7 @@ body:not(.dj-mode) .body-in.dock-collapsed {
 @media (max-width: 1180px) {
   .body-in { grid-template-columns: auto minmax(0, 1fr) !important; }
   .dock-splitter { display: none !important; }
-  .dock { grid-column: 1 / -1; display: grid !important; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); align-items: start; }
+  .dock { grid-column: 1 / -1; display: grid !important; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); align-items: start; }
 }
 @media (max-width: 720px) {
   .body-in { grid-template-columns: minmax(0, 1fr) !important; }
@@ -214,21 +215,25 @@ body:not(.dj-mode) .body-in.dock-collapsed {
   position: fixed !important;
   z-index: 100;
   box-shadow: 3px 3px 12px rgba(0,0,0,0.35), var(--raised) !important;
-  min-width: 280px;
-  max-width: 98vw;
-  max-height: calc(100vh - 64px);
+  min-width: min(260px, calc(100vw - 8px));
+  max-width: calc(100vw - 8px);
+  max-height: calc(100vh - var(--wm-top, 8px) - 4px);
+  max-height: calc(100dvh - var(--wm-top, 8px) - 4px);
 }
+/* Floating windows scroll their own body instead of spilling outside the frame. */
+.wnd.floating:not(.min) > .wnd-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.wnd.floating > .wnd-title { flex: none; }
 .wnd.maximized {
   position: fixed !important;
-  top: 52px !important;
-  left: 4px !important;
-  right: 4px !important;
-  bottom: 28px !important;
+  top: var(--wm-top, 52px) !important;
+  left: calc(env(safe-area-inset-left, 0px) + 4px) !important;
+  right: calc(env(safe-area-inset-right, 0px) + 4px) !important;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 4px) !important;
   width: auto !important;
   height: auto !important;
   max-width: none !important;
   max-height: none !important;
-  z-index: 9998 !important;
+  z-index: 9000 !important;
   box-shadow: 3px 3px 12px rgba(0,0,0,0.5), var(--raised) !important;
   display: flex !important;
   flex-direction: column !important;
@@ -353,6 +358,13 @@ body:not(.dj-mode) .body-in.dock-collapsed {
   height: 16px;
   cursor: nesw-resize;
   z-index: 16;
+}
+.wnd .resizer-corner.sw {
+  /* the palette's .sw swatch class would otherwise paint this handle as a coloured box */
+  background: none;
+  border: 0;
+  padding: 0;
+  outline: 0;
 }
 .wnd.floating .resizer-corner.sw {
   display: block;
@@ -505,19 +517,25 @@ textarea{width:100%;min-height:300px;resize:vertical;font-family:var(--font-mono
 .pal-side{display:flex;flex-direction:column;gap:4px;justify-content:center;flex:none}
 @media (max-width:900px){.pal-side{flex-direction:row;flex-wrap:wrap}}
 /* status bar */
-.status{padding-block:3px;border-top:1px solid var(--hi)}
+.status{padding-block:3px max(3px,env(safe-area-inset-bottom,0px));border-top:1px solid var(--hi)}
 .st-in{display:flex;gap:3px;flex-wrap:wrap}
 .st{box-shadow:inset 1px 1px var(--shade),inset -1px -1px var(--hi);padding:2px 8px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.st.msg{flex:1;min-width:200px;overflow:hidden;text-overflow:ellipsis}
+.st.msg{flex:1;min-width:min(200px,100%);overflow:hidden;text-overflow:ellipsis}
 .st.rec{color:var(--rec);font-weight:700}
 /* dialogs */
-.modal{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:rgba(0,0,0,.25);padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
-.dlg{width:min(720px,100%);max-height:calc(100vh - 40px);display:flex;flex-direction:column;background:var(--face);box-shadow:var(--raised),4px 4px 0 rgba(0,0,0,.35);padding:3px}
-.dlg .wnd-body{overflow:auto}
+.modal{position:fixed;inset:0;z-index:10000;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;overscroll-behavior:contain;background:rgba(0,0,0,.25);padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.dlg{width:min(720px,100%);min-width:0;max-width:100%;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;background:var(--face);box-shadow:var(--raised),4px 4px 0 rgba(0,0,0,.35);padding:3px}
+.dlg .wnd-body{overflow:auto;min-height:0;flex:1 1 auto}
+.dlg .wnd-title{cursor:default;background:var(--titlebar-bg,linear-gradient(90deg,var(--navy),var(--navy2)));color:var(--title-ink,#111111)}
+.dlg .wnd-title>button{margin-left:auto;flex:none;width:18px;height:16px;border:0;background:var(--face);box-shadow:var(--raised);color:var(--ink);font:700 11px/1 var(--font-ui);padding:0;display:grid;place-items:center}
+.dlg .wnd-title>button:active{box-shadow:var(--pressed)}
+.dlg .tabs{overflow-x:auto;scrollbar-width:none;flex:none}
+.dlg .tabs::-webkit-scrollbar{display:none}
+.dlg .tabs button{flex:none;white-space:nowrap}
 .dlg.small{width:min(460px,100%)}
 .dlg-foot{display:flex;justify-content:flex-end;gap:6px;padding:8px}
 .dlg-foot .btn98{min-width:76px}
-.opt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px 18px}
+.opt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:12px 18px}
 .field{display:grid;gap:4px;min-width:0}
 .frow{display:flex;justify-content:space-between;gap:8px}
 .frow output{font-family:var(--font-mono);font-size:11px;color:var(--muted)}
@@ -551,13 +569,13 @@ body.full-video-mode #dock,
 body.full-video-mode #dockSplitter,
 body.full-video-mode .palette,
 body.full-video-mode .status{display:none!important}
-body.full-video-mode .main{padding:0!important;margin:0!important;max-width:none!important;width:100vw!important;height:100vh!important}
+body.full-video-mode .main{padding:0!important;margin:0!important;max-width:none!important;width:100vw!important;height:100vh!important;height:100dvh!important}
 body.full-video-mode .body-in,
 body.full-video-mode .work,
-body.full-video-mode .canvas-wrap{width:100vw!important;height:100vh!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}
+body.full-video-mode .canvas-wrap{width:100vw!important;height:100vh!important;height:100dvh!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}
 body.full-video-mode .canvas-wrap{position:fixed!important;inset:0!important;z-index:10000;background:#000!important;place-items:center}
 body.full-video-mode #out{width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;object-fit:contain;background:#000;box-shadow:none}
-.exit-full-video{display:none;position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:10005;padding:6px 14px;min-height:32px;font-weight:700;background:var(--face);box-shadow:var(--raised);cursor:pointer;font-family:var(--font-ui);font-size:12px}
+.exit-full-video{display:none;position:fixed;top:max(10px,env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));z-index:10005;padding:6px 14px;min-height:40px;font-weight:700;background:var(--face);box-shadow:var(--raised);cursor:pointer;font-family:var(--font-ui);font-size:12px}
 body.full-video-mode .exit-full-video{display:block}
 /* full video: floating record control (touch devices have no Shift+R) */
 .fv-rec{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));z-index:10005;align-items:center;gap:6px;background:var(--face);box-shadow:var(--raised);padding:4px;font-family:var(--font-ui)}
@@ -571,7 +589,7 @@ body.full-video-mode .fv-rec{display:flex}
 @media (max-width:768px){.body-in{grid-template-columns:minmax(0,1fr)!important}}
 
 /* studio quick-hud for live parameters */
-.studio-quick-hud{position:fixed;bottom:36px;right:12px;z-index:9999;background:var(--face);box-shadow:var(--raised);padding:4px 8px;display:flex;align-items:center;gap:8px;font-size:11px}
+.studio-quick-hud{position:fixed;bottom:calc(36px + env(safe-area-inset-bottom,0px));right:max(12px,env(safe-area-inset-right,0px));max-width:calc(100vw - 24px);flex-wrap:wrap;z-index:9600;background:var(--face);box-shadow:var(--raised);padding:4px 8px;display:flex;align-items:center;gap:8px;font-size:11px}
 .studio-quick-hud label{display:flex;align-items:center;gap:4px;font-weight:700}
 .studio-quick-hud input[type="range"]{width:56px;height:14px}
 
@@ -583,7 +601,63 @@ body.full-video-mode .fv-rec{display:flex}
   .dock{width:100%;max-width:none}
   .pal-grid{grid-template-columns:1fr}
   .slots{grid-template-columns:repeat(7,1fr);overflow-x:auto}
-  .wnd.floating{max-width:96vw}
+  /* One column up to tablet portrait: a full-width toolbox row must not squeeze the camera column. */
+  .body-in,body:not(.dj-mode) .body-in.dock-collapsed{grid-template-columns:minmax(0,1fr)!important}
+  .toolbox{flex-direction:row!important;flex-wrap:wrap;overflow-x:auto}
+  .optbox{flex:1 1 180px;width:auto;min-width:0!important;min-height:0;flex-direction:row;align-items:center;gap:8px;text-align:left}
+  .optbox input[type=range]{flex:1;min-width:60px}
+}
+/* Toolbar: one horizontally scrolling row on phones (portrait and landscape) instead of a wall of
+   wrapped buttons that pushes the camera off the first screen. */
+@media (max-width:720px), (max-height:500px) and (max-width:1100px){
+  .tbar-in{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:1px;
+    -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}
+  .tbar-in::-webkit-scrollbar{display:none}
+  .tbar-in>*{flex:none}
+  .toolbar{padding-block:4px}
+}
+/* Short landscape phones: let the camera use the height that the compact chrome frees up. */
+@media (max-height:500px) and (orientation:landscape){
+  #out{max-width:min(100%,calc((100vh - 150px) * var(--ar,1.7778)))}
+  .main{padding-block:4px}
+}
+/* Phones: tighter gutters, drop decorative title-bar chrome so the mode switch always fits. */
+@media (max-width:600px){
+  .band{padding-left:max(6px,env(safe-area-inset-left,0px));padding-right:max(6px,env(safe-area-inset-right,0px))}
+  .tb-in{gap:6px}
+  .tb-in .doc,.tb-btns{display:none}
+  .tb-in h1{flex:1 1 auto}
+  .tb-in .mode-switch-box{margin-right:0;flex:none}
+  .tb-in .mode-btn{padding:2px 6px}
+  .main{padding-block:6px}
+  .work{padding:6px}
+  .canvas-wrap{padding:6px}
+  .mb-btn{padding-inline:7px}
+  .played{flex-wrap:wrap}
+}
+@media (max-width:360px){
+  .tb-in h1{font-size:13px}
+  .tb-in .mode-btn{font-size:10px;padding:2px 4px}
+  .mb-btn{padding-inline:5px}
+}
+/* Touch: finger-sized targets for window chrome, menus and dialogs; docked title bars let the page
+   scroll vertically (a sideways drag still tears the window off). */
+@media (pointer:coarse){
+  .mb-btn{min-height:40px;min-width:40px;margin:0}
+  .tool{width:40px;height:40px}
+  .menu button{min-height:40px;align-items:center}
+  .tb-in .mode-btn{min-height:36px}
+  .wnd-btns{gap:4px}
+  .wnd-btns button,.dlg .wnd-title>button{width:40px;height:36px;font-size:14px}
+  .wnd-title{min-height:40px}
+  .wnd:not(.floating) > .wnd-title{touch-action:pan-y}
+  .wnd.floating .resizer-handle.se{width:28px;height:28px}
+  .wnd.floating .resizer-corner{width:24px;height:24px}
+  .wnd.floating .resizer-edge.n,.wnd.floating .resizer-edge.s{height:10px}
+  .wnd.floating .resizer-edge.e,.wnd.floating .resizer-edge.w{width:10px}
+  .toolbar .btn98,.toolbar .sel98 select{min-height:40px}
+  .dlg-foot .btn98{min-height:40px}
+  .exit-full-video{min-height:44px}
 }
 
 /* ---------- DJ Console & Mode Switcher CSS ---------- */
@@ -1291,19 +1365,22 @@ body.dj-mode .dj-workspace {
 /* Window Maximized & Minimized Styles */
 .wnd.maximized {
   position: fixed !important;
-  top: 56px !important;
-  left: 6px !important;
-  right: 6px !important;
-  bottom: 6px !important;
+  top: var(--wm-top, 56px) !important;
+  left: calc(env(safe-area-inset-left, 0px) + 4px) !important;
+  right: calc(env(safe-area-inset-right, 0px) + 4px) !important;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 4px) !important;
   width: auto !important;
   height: auto !important;
-  z-index: 9999 !important;
+  max-width: none !important;
+  max-height: none !important;
+  z-index: 9000 !important;
   box-shadow: 2px 2px 0 var(--dark), 1px 1px 0 var(--shade), var(--raised) !important;
   display: flex !important;
   flex-direction: column !important;
 }
 .wnd.maximized .wnd-body {
   flex: 1 !important;
+  min-height: 0 !important;
   overflow-y: auto !important;
 }
 .wnd.min .wnd-body {
@@ -3226,8 +3303,15 @@ function showMenu(i,focusFirst){
   closeMenu();openMenu=i;const host=document.querySelector(`[data-menu="${i}"]`);host.setAttribute('aria-expanded','true');
   const m=document.createElement('div');m.className='menu';m.setAttribute('role','menu');
   m.innerHTML=MENU[i][1].map((it,j)=>it==='-'?'<hr>':`<button type="button" role="${it.chk?(it.radio?'menuitemradio':'menuitemcheckbox'):'menuitem'}" data-mi="${i}.${j}"${it.radio?' data-radio':''}${it.chk?` aria-checked="${!!it.chk()}"`:''}${it.dis&&it.dis()?' disabled':''}><span>${it.l()}</span>${it.k?`<span class="k">${it.k}</span>`:''}</button>`).join('');
+  // Keep the drop-down on screen: measure it off-flow first (so it never widens a phone's layout
+  // viewport), slide it left if it would run off the right edge (never past the left edge), and cap
+  // its height to the space below the menu bar so long menus scroll on short screens.
+  m.style.cssText='position:fixed;left:0;top:0;visibility:hidden';
   host.parentElement.appendChild(m);
-  const r=m.getBoundingClientRect();if(r.right>window.innerWidth-8){m.style.left='auto';m.style.right='0'}
+  {const vw=document.documentElement.clientWidth||window.innerWidth,vh=window.innerHeight,mw=m.offsetWidth,pl=host.parentElement.getBoundingClientRect().left;
+   m.style.cssText='';
+   if(pl+mw>vw-4)m.style.left=Math.round(Math.max(4-pl,vw-4-mw-pl))+'px';
+   m.style.maxHeight=Math.max(120,Math.round(vh-m.getBoundingClientRect().top-6))+'px'}
   if(focusFirst!==false)(m.querySelector('button:not(:disabled)')).focus();
 }
 function closeMenu(){document.querySelectorAll('.menu').forEach(m=>m.remove());document.querySelectorAll('[data-menu]').forEach(b=>b.setAttribute('aria-expanded','false'));openMenu=null}
@@ -6742,6 +6826,117 @@ if (tbTheme) {
 var topZ = 100;
 var activeWindow = null;
 
+// ---- Viewport geometry: every floating window is clamped to these bounds ----
+// Bounds = layout viewport (scrollbar excluded) minus safe-area insets (notch, home bar) and a small margin.
+// The top edge sits just under the menu bar so menus stay reachable (capped so a tall, wrapped
+// menu bar on a short phone screen never eats more than a quarter of the height).
+const WM_MARGIN = 4;
+const WM_FLOAT_Z_BASE = 100;
+const WM_FLOAT_Z_MAX = 5000; // floating windows stay below maximised (9000), menus (9500) and dialogs (10000)
+let wmInsetProbe = null;
+function wmSafeInsets() {
+  if (!wmInsetProbe) {
+    wmInsetProbe = document.createElement('div');
+    wmInsetProbe.setAttribute('aria-hidden', 'true');
+    wmInsetProbe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;' +
+      'padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+    document.body.appendChild(wmInsetProbe);
+  }
+  const cs = getComputedStyle(wmInsetProbe);
+  return {
+    top: parseFloat(cs.paddingTop) || 0,
+    right: parseFloat(cs.paddingRight) || 0,
+    bottom: parseFloat(cs.paddingBottom) || 0,
+    left: parseFloat(cs.paddingLeft) || 0
+  };
+}
+function wmBounds() {
+  const de = document.documentElement;
+  const vw = de.clientWidth || window.innerWidth;
+  const vh = Math.min(window.innerHeight || de.clientHeight, de.clientHeight || window.innerHeight);
+  const ins = wmSafeInsets();
+  const left = Math.round(ins.left) + WM_MARGIN;
+  const right = Math.max(left + 1, vw - Math.round(ins.right) - WM_MARGIN);
+  const bottom = Math.max(1, vh - Math.round(ins.bottom) - WM_MARGIN);
+  let top = Math.round(ins.top) + WM_MARGIN;
+  const mb = document.querySelector('.menubar');
+  if (mb && !document.body.classList.contains('full-video-mode')) {
+    const r = mb.getBoundingClientRect();
+    if (r.height) {
+      const docBottom = r.bottom + (window.scrollY || 0);
+      top = Math.max(top, Math.min(Math.round(docBottom) + 2, Math.round(vh * 0.25)));
+    }
+  }
+  top = Math.min(top, bottom - 1);
+  return { left, top, right, bottom, width: right - left, height: bottom - top };
+}
+function wmClamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+// Fit a rect fully inside the bounds: shrink to fit first, then slide back on screen.
+function wmFitRect(l, t, w, h, b, posH) {
+  b = b || wmBounds();
+  const minW = Math.min(260, b.width);
+  const minH = Math.min(120, b.height);
+  w = wmClamp(Number.isFinite(w) ? w : 420, minW, b.width);
+  h = wmClamp(Number.isFinite(h) ? h : 380, minH, b.height);
+  const effH = Number.isFinite(posH) ? Math.min(posH, b.height) : h;
+  l = wmClamp(Number.isFinite(l) ? l : b.left, b.left, b.right - w);
+  t = wmClamp(Number.isFinite(t) ? t : b.top, b.top, b.bottom - effH);
+  return { left: Math.round(l), top: Math.round(t), width: Math.round(w), height: Math.round(h) };
+}
+function wmPersistFloat(w) {
+  if (!w || !w.id) return;
+  S.layout = S.layout || {};
+  S.layout[w.id] = S.layout[w.id] || {};
+  S.layout[w.id].floating = true;
+  S.layout[w.id].left = w.style.left;
+  S.layout[w.id].top = w.style.top;
+  S.layout[w.id].width = w.style.width;
+  if (!w.classList.contains('min')) S.layout[w.id].height = w.style.height;
+}
+// Keep one floating window fully on screen. Returns true if it had to move/shrink.
+function wmClampWindow(w, b) {
+  if (!w || !w.classList.contains('floating') || w.classList.contains('maximized')) return false;
+  b = b || wmBounds();
+  // Hidden (closed) windows are fitted from their saved inline geometry so they reopen on screen.
+  const shown = !w.hidden && !w.closest('[hidden]') && getComputedStyle(w).display !== 'none';
+  const r = shown ? w.getBoundingClientRect() : { left: NaN, top: NaN, width: 0, height: 0 };
+  const curL = parseFloat(w.style.left), curT = parseFloat(w.style.top);
+  const curW = parseFloat(w.style.width) || r.width || 420;
+  const curH = parseFloat(w.style.height) || r.height || 380;
+  const rolled = shown && w.classList.contains('min');
+  const fit = wmFitRect(Number.isFinite(curL) ? curL : r.left, Number.isFinite(curT) ? curT : r.top, curW, curH, b, rolled ? r.height : undefined);
+  const changed = fit.left !== Math.round(curL) || fit.top !== Math.round(curT) || fit.width !== Math.round(curW) || fit.height !== Math.round(curH);
+  if (changed) {
+    w.style.left = fit.left + 'px';
+    w.style.top = fit.top + 'px';
+    w.style.width = fit.width + 'px';
+    w.style.height = fit.height + 'px';
+  }
+  return changed;
+}
+function wmUpdateMetrics(b) {
+  b = b || wmBounds();
+  document.documentElement.style.setProperty('--wm-top', b.top + 'px');
+  return b;
+}
+// Re-fit everything after a resize, rotation, zoom, safe-area or browser-toolbar change.
+function wmReflow(persist) {
+  const b = wmUpdateMetrics();
+  let any = false;
+  document.querySelectorAll('.wnd.floating').forEach(w => {
+    if (wmClampWindow(w, b)) { any = true; if (persist !== false) wmPersistFloat(w); }
+  });
+  if (any && persist !== false) save(true);
+  return any;
+}
+let wmReflowRaf = 0;
+function wmScheduleReflow() {
+  if (wmReflowRaf) return;
+  wmReflowRaf = requestAnimationFrame(() => { wmReflowRaf = 0; wmReflow(); });
+}
+window.wmBounds = wmBounds;
+window.wmReflow = wmReflow;
+
 function updateDockSplitterVisibility() {
   const dockSplitter = document.getElementById('dockSplitter');
   const dock = document.getElementById('dock');
@@ -6762,6 +6957,13 @@ function updateDockSplitterVisibility() {
 function focusWindow(wnd) {
   if (!wnd) return;
   if (wnd.classList.contains('floating')) {
+    if (topZ >= WM_FLOAT_Z_MAX) {
+      // Renumber the stack (keeping its order) so z-index never climbs over menus/dialogs.
+      const stack = Array.from(document.querySelectorAll('.wnd.floating')).filter(w => w !== wnd)
+        .sort((a, b) => (parseInt(a.style.zIndex, 10) || 0) - (parseInt(b.style.zIndex, 10) || 0));
+      topZ = WM_FLOAT_Z_BASE;
+      stack.forEach(w => { w.style.zIndex = ++topZ; });
+    }
     topZ++;
     wnd.style.zIndex = topZ;
   } else {
@@ -6794,42 +6996,43 @@ document.querySelectorAll('.wnd').forEach(wnd => {
 function floatWindow(wnd, customX, customY) {
   if (!wnd) return;
   const wid = wnd.id;
-  const topBar = document.querySelector('.toolbar') || document.querySelector('.titlebar');
-  const minTop = Math.max(28, topBar ? topBar.getBoundingClientRect().bottom + 2 : 44);
+  const b = wmUpdateMetrics();
 
   let defW, defH, defL, defT;
   const prevFloat = (wid && S.layout && S.layout[wid] && S.layout[wid].lastFloat);
+  // Default size: the window's natural size within 300–520 × 220–500, never more than the screen.
+  // On narrow screens (phones) a floating window simply takes the full usable width.
+  const naturalSize = () => {
+    const rect = wnd.getBoundingClientRect();
+    const w = b.width < 560 ? b.width : wmClamp(rect.width || 420, 300, 520);
+    const h = wmClamp(rect.height || 380, 220, 500);
+    return [w, Math.min(h, b.height)];
+  };
 
   if (customX !== undefined || customY !== undefined) {
-    const rect = wnd.getBoundingClientRect();
-    defW = Math.max(300, Math.min(520, rect.width || 420));
-    defH = Math.max(220, Math.min(500, rect.height || 380));
-    defL = (customX !== undefined) ? customX : Math.max(40, (window.innerWidth - defW) / 2);
-    defT = (customY !== undefined) ? customY : Math.max(minTop, (window.innerHeight - defH) / 2);
+    [defW, defH] = naturalSize();
+    defL = (customX !== undefined) ? customX : b.left + (b.width - Math.min(defW, b.width)) / 2;
+    defT = (customY !== undefined) ? customY : b.top + (b.height - Math.min(defH, b.height)) / 2;
   } else if (prevFloat && prevFloat.left && prevFloat.top) {
     defL = parseFloat(prevFloat.left);
     defT = parseFloat(prevFloat.top);
     defW = parseFloat(prevFloat.width) || 420;
     defH = parseFloat(prevFloat.height) || 380;
-    defW = Math.max(260, Math.min(window.innerWidth - 12, defW));
-    defH = Math.max(120, Math.min(window.innerHeight - minTop - 12, defH));
-    defL = Math.max(4, Math.min(window.innerWidth - 80, defL));
-    defT = Math.max(minTop, Math.min(window.innerHeight - 36, defT));
   } else {
-    const rect = wnd.getBoundingClientRect();
-    defW = Math.max(300, Math.min(520, rect.width || 420));
-    defH = Math.max(220, Math.min(500, rect.height || 380));
-    defL = Math.max(40, (window.innerWidth - defW) / 2 + (Math.random() * 30 - 15));
-    defT = Math.max(minTop, (window.innerHeight - defH) / 2 + (Math.random() * 30 - 15));
+    [defW, defH] = naturalSize();
+    const jitter = b.width < 560 ? 0 : (Math.random() * 30 - 15);
+    defL = b.left + (b.width - Math.min(defW, b.width)) / 2 + jitter;
+    defT = b.top + (b.height - Math.min(defH, b.height)) / 2 + jitter;
   }
+  const fit = wmFitRect(defL, defT, defW, defH, b);
 
   wnd.classList.remove('docked', 'maximized');
   wnd.classList.add('floating');
   wnd.style.position = 'fixed';
-  wnd.style.left = Math.round(defL) + 'px';
-  wnd.style.top = Math.round(defT) + 'px';
-  wnd.style.width = Math.round(defW) + 'px';
-  wnd.style.height = Math.round(defH) + 'px';
+  wnd.style.left = fit.left + 'px';
+  wnd.style.top = fit.top + 'px';
+  wnd.style.width = fit.width + 'px';
+  wnd.style.height = fit.height + 'px';
 
   const dockBtn = wnd.querySelector('[data-dock]');
   if (dockBtn) { dockBtn.textContent = '📌'; dockBtn.title = 'Dock window (Attach to sidebar)'; }
@@ -6961,6 +7164,8 @@ function toggleMaximize(wnd, btn) {
       wnd.style.width = wnd._prevStyle.width;
       wnd.style.height = wnd._prevStyle.height;
     }
+    // The screen may have rotated/shrunk while maximised: bring the restored window back on screen.
+    if (wmClampWindow(wnd)) wmPersistFloat(wnd);
     if (targetBtn) { targetBtn.textContent = '□'; targetBtn.title = 'Maximise'; }
   }
 
@@ -6998,19 +7203,8 @@ document.querySelectorAll('[data-min]').forEach(b => {
     b.textContent = isMin ? '□' : '_';
     b.title = isMin ? 'Restore Window Body' : 'Minimise (Roll up)';
     if (!isMin) {
-      if (w.classList.contains('floating')) {
-        const rect = w.getBoundingClientRect();
-        const maxBottom = window.innerHeight - 28;
-        if (rect.bottom > maxBottom) {
-          const shiftUp = rect.bottom - maxBottom;
-          const topBar = document.querySelector('.toolbar') || document.querySelector('.titlebar');
-          const minTop = Math.max(28, topBar ? topBar.getBoundingClientRect().bottom + 2 : 44);
-          const newTop = Math.max(minTop, rect.top - shiftUp);
-          w.style.top = Math.round(newTop) + 'px';
-          if (w.id && S.layout && S.layout[w.id]) {
-            S.layout[w.id].top = w.style.top;
-          }
-        }
+      if (w.classList.contains('floating') && wmClampWindow(w)) {
+        wmPersistFloat(w);
       }
       focusWindow(w);
     }
@@ -7116,21 +7310,21 @@ function cascadeFloatingWindows() {
     status('No floating windows to cascade. Float windows using 🗔 first.');
     return;
   }
-  const topBar = document.querySelector('.toolbar') || document.querySelector('.titlebar');
-  const minTop = Math.max(28, topBar ? topBar.getBoundingClientRect().bottom + 4 : 48);
-  const startL = 40;
-  const step = 28;
-  const defW = Math.min(460, Math.max(300, Math.round(window.innerWidth * 0.48)));
-  const defH = Math.min(360, Math.max(220, Math.round(window.innerHeight * 0.46)));
+  const b = wmUpdateMetrics();
+  const n = floatingWnds.length;
+  // Step shrinks on small screens so every title bar stays visible and tappable.
+  const step = Math.max(12, Math.min(28, Math.floor(Math.min(b.width, b.height) / (n + 6))));
+  const defW = Math.min(b.width - step * (n - 1), Math.min(460, Math.max(300, Math.round(b.width * 0.48))));
+  const defH = Math.min(b.height - step * (n - 1), Math.min(360, Math.max(220, Math.round(b.height * 0.46))));
+  const startL = b.left + Math.min(36, Math.max(0, b.width - defW - step * (n - 1)));
 
   floatingWnds.forEach((w, i) => {
     if (w.classList.contains('maximized')) toggleMaximize(w);
-    const l = Math.min(window.innerWidth - defW - 20, startL + i * step);
-    const t = Math.min(window.innerHeight - defH - 30, minTop + i * step);
-    w.style.left = Math.round(l) + 'px';
-    w.style.top = Math.round(t) + 'px';
-    w.style.width = Math.round(defW) + 'px';
-    w.style.height = Math.round(defH) + 'px';
+    const fit = wmFitRect(startL + i * step, b.top + i * step, defW, defH, b);
+    w.style.left = fit.left + 'px';
+    w.style.top = fit.top + 'px';
+    w.style.width = fit.width + 'px';
+    w.style.height = fit.height + 'px';
     focusWindow(w);
     const wid = w.id;
     if (wid) {
@@ -7155,26 +7349,27 @@ function tileFloatingWindows() {
     status('No floating windows to tile. Float windows using 🗔 first.');
     return;
   }
-  const topBar = document.querySelector('.toolbar') || document.querySelector('.titlebar');
-  const minTop = Math.max(28, topBar ? topBar.getBoundingClientRect().bottom + 4 : 48);
-  const availW = window.innerWidth - 80;
-  const availH = window.innerHeight - minTop - 40;
+  const b = wmUpdateMetrics();
+  const gap = 6;
   const n = floatingWnds.length;
-  const cols = n > 2 ? 2 : n;
+  // Columns that fit at ≥260px each (1 on phones, 2 on tablets/desktop); rows share the height.
+  const maxCols = Math.max(1, Math.floor((b.width + gap) / (260 + gap)));
+  const cols = Math.min(n > 2 ? 2 : n, maxCols);
   const rows = Math.ceil(n / cols);
-  const cellW = Math.max(280, Math.floor(availW / cols));
-  const cellH = Math.max(180, Math.floor(availH / rows));
+  const cellW = Math.floor((b.width - gap * (cols - 1)) / cols);
+  const cellH = Math.max(Math.min(120, b.height), Math.floor((b.height - gap * (rows - 1)) / rows));
+  // If rows can't all fit at the minimum height, overlap them evenly so every title bar is still visible.
+  const rowStep = rows > 1 ? Math.min(cellH + gap, Math.floor((b.height - cellH) / (rows - 1))) : 0;
 
   floatingWnds.forEach((w, i) => {
     if (w.classList.contains('maximized')) toggleMaximize(w);
     const col = i % cols;
     const row = Math.floor(i / cols);
-    const l = 40 + col * (cellW + 8);
-    const t = minTop + row * (cellH + 8);
-    w.style.left = Math.round(l) + 'px';
-    w.style.top = Math.round(t) + 'px';
-    w.style.width = Math.round(cellW) + 'px';
-    w.style.height = Math.round(cellH) + 'px';
+    const fit = wmFitRect(b.left + col * (cellW + gap), b.top + row * rowStep, cellW, cellH, b);
+    w.style.left = fit.left + 'px';
+    w.style.top = fit.top + 'px';
+    w.style.width = fit.width + 'px';
+    w.style.height = fit.height + 'px';
     focusWindow(w);
     const wid = w.id;
     if (wid) {
@@ -7214,10 +7409,28 @@ document.querySelectorAll('.wnd-title').forEach(title => {
     const isAlreadyFloating = wnd.classList.contains('floating');
     hasTorn = isAlreadyFloating;
     const rect = dragInitialRect;
-    const dragStartLeft = isAlreadyFloating ? (parseFloat(wnd.style.left) || rect.left) : rect.left;
-    const dragStartTop = isAlreadyFloating ? (parseFloat(wnd.style.top) || rect.top) : rect.top;
-    const dragStartW = isAlreadyFloating ? (parseFloat(wnd.style.width) || rect.width) : rect.width;
-    const dragStartH = isAlreadyFloating ? (parseFloat(wnd.style.height) || rect.height) : rect.height;
+    let dragStartLeft = isAlreadyFloating ? (parseFloat(wnd.style.left) || rect.left) : rect.left;
+    let dragStartTop = isAlreadyFloating ? (parseFloat(wnd.style.top) || rect.top) : rect.top;
+    let dragStartW = isAlreadyFloating ? (parseFloat(wnd.style.width) || rect.width) : rect.width;
+    let dragStartH = isAlreadyFloating ? (parseFloat(wnd.style.height) || rect.height) : rect.height;
+    let dragBounds = null;
+    // Fingers jitter: need a slightly longer move before a docked window tears off on touch.
+    const tearDist = e.pointerType === 'touch' ? 10 : 4;
+
+    // Double-tap on a title bar maximises/restores (touch has no reliable dblclick).
+    if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+      const now = performance.now();
+      const lt = title._wmLastTap;
+      if (lt && now - lt.t < 320 && Math.hypot(e.clientX - lt.x, e.clientY - lt.y) < 24) {
+        title._wmLastTap = null;
+        title._wmTapMaxAt = now;
+        dragWnd = null;
+        toggleMaximize(wnd, title.querySelector('[data-max]'));
+        e.preventDefault();
+        return;
+      }
+      title._wmLastTap = { t: now, x: e.clientX, y: e.clientY };
+    }
 
     if (isAlreadyFloating) {
       dragWnd.classList.add('dragging');
@@ -7231,9 +7444,20 @@ document.querySelectorAll('.wnd-title').forEach(title => {
       const dx = ev.clientX - dragStartX;
       const dy = ev.clientY - dragStartY;
 
-      if (!hasTorn && Math.hypot(dx, dy) >= 4) {
+      if (!hasTorn && Math.hypot(dx, dy) >= tearDist) {
         hasTorn = true;
+        title._wmLastTap = null;
         if (!dragWnd.classList.contains('floating')) {
+          // A docked window can be taller/wider than the screen: shrink it to fit as it tears off,
+          // keeping the grabbed point of the title bar under the pointer.
+          dragBounds = wmBounds();
+          const fit = wmFitRect(dragStartLeft, dragStartTop, dragStartW, dragStartH, dragBounds);
+          if (fit.width < dragStartW) {
+            const grabX = Math.min(dragStartX - dragStartLeft, fit.width - 40);
+            dragStartLeft = dragStartX - Math.max(20, grabX);
+          }
+          dragStartW = fit.width;
+          dragStartH = fit.height;
           dragWnd.style.left = Math.round(dragStartLeft) + 'px';
           dragWnd.style.top = Math.round(dragStartTop) + 'px';
           dragWnd.style.width = Math.round(dragStartW) + 'px';
@@ -7249,17 +7473,12 @@ document.querySelectorAll('.wnd-title').forEach(title => {
       }
 
       if (hasTorn && dragWnd.classList.contains('floating')) {
-        let newLeft = dragStartLeft + dx;
-        let newTop = dragStartTop + dy;
-
-        const topBar = document.querySelector('.toolbar') || document.querySelector('.titlebar');
-        const minTop = Math.max(28, topBar ? topBar.getBoundingClientRect().bottom + 2 : 44);
-        const maxTop = window.innerHeight - 36;
-        const minLeft = -dragStartW + 80;
-        const maxLeft = window.innerWidth - 80;
-
-        newTop = Math.max(minTop, Math.min(maxTop, newTop));
-        newLeft = Math.max(minLeft, Math.min(maxLeft, newLeft));
+        // Keep the whole window (and so its title bar) on screen while dragging.
+        const b = dragBounds || (dragBounds = wmBounds());
+        const curW = Math.min(dragWnd.offsetWidth || dragStartW, b.width);
+        const curH = Math.min(dragWnd.offsetHeight || dragStartH, b.height);
+        const newLeft = wmClamp(dragStartLeft + dx, b.left, b.right - curW);
+        const newTop = wmClamp(dragStartTop + dy, b.top, b.bottom - curH);
 
         dragWnd.style.left = Math.round(newLeft) + 'px';
         dragWnd.style.top = Math.round(newTop) + 'px';
@@ -7331,9 +7550,7 @@ document.querySelectorAll('.wnd-title').forEach(title => {
       hasTorn = false;
     };
 
-    title.addEventListener('pointermove', onPointerMove);
-    title.addEventListener('pointerup', onPointerUp);
-    title.addEventListener('pointercancel', onPointerUp);
+    // Captured pointer events bubble from the title up to window, so one set of listeners is enough.
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerUp);
@@ -7341,6 +7558,7 @@ document.querySelectorAll('.wnd-title').forEach(title => {
 
   title.addEventListener('dblclick', e => {
     if (e.target.closest('button')) return;
+    if (title._wmTapMaxAt && performance.now() - title._wmTapMaxAt < 700) return; // already handled as a double-tap
     const wnd = title.closest('.wnd');
     const maxBtn = title.querySelector('[data-max]');
     toggleMaximize(wnd, maxBtn);
@@ -7387,6 +7605,7 @@ function initResizeHandle(el) {
     rStartW = isFloatingResize ? (parseFloat(wnd.style.width) || rect.width) : rect.width;
     rStartH = isFloatingResize ? (parseFloat(wnd.style.height) || rect.height) : (wnd.offsetHeight || rect.height);
 
+    let resizeBounds = null;
     const activeCursor = cursorClassMap[resizeDir] || 'resizing-nwse';
     document.body.classList.add(activeCursor);
 
@@ -7405,11 +7624,11 @@ function initResizeHandle(el) {
         return;
       }
 
-      const minW = 260;
-      const minH = 120;
-      const topBar = document.querySelector('.toolbar') || document.querySelector('.titlebar');
-      const minTop = Math.max(28, topBar ? topBar.getBoundingClientRect().bottom + 2 : 44);
-      const maxBottom = window.innerHeight - 28;
+      const b = resizeBounds || (resizeBounds = wmBounds());
+      const minW = Math.min(260, b.width);
+      const minH = Math.min(120, b.height);
+      const minTop = b.top;
+      const maxBottom = b.bottom;
 
       let newL = rStartL;
       let newT = rStartT;
@@ -7417,10 +7636,10 @@ function initResizeHandle(el) {
       let newH = rStartH;
 
       if (resizeDir.includes('e')) {
-        const maxW = Math.max(minW, window.innerWidth - rStartL - 6);
+        const maxW = Math.max(minW, b.right - rStartL);
         newW = Math.max(minW, Math.min(maxW, rStartW + dx));
       } else if (resizeDir.includes('w')) {
-        const minL = 4;
+        const minL = b.left;
         let clampedDx = Math.min(dx, rStartW - minW);
         if (rStartL + clampedDx < minL) {
           clampedDx = minL - rStartL;
@@ -7535,55 +7754,10 @@ if (S.dockWidth) {
   document.documentElement.style.setProperty('--dock-w', S.dockWidth + 'px');
 }
 
-// Keep floating windows clamped within viewport on browser resize or zoom (125%, 150%, 175%)
+// Keep floating windows clamped within viewport on browser resize, zoom (125%, 150%, 175%),
+// phone rotation, iOS toolbar show/hide and safe-area changes.
 window.addEventListener('resize', () => {
-  const topBar = document.querySelector('.toolbar') || document.querySelector('.titlebar');
-  const minTop = Math.max(28, topBar ? topBar.getBoundingClientRect().bottom + 2 : 44);
-  const maxTop = Math.max(minTop, window.innerHeight - 36);
-
-  document.querySelectorAll('.wnd.floating:not(.maximized)').forEach(w => {
-    const curL = parseFloat(w.style.left) || w.getBoundingClientRect().left;
-    const curT = parseFloat(w.style.top) || w.getBoundingClientRect().top;
-    let curW = parseFloat(w.style.width) || w.getBoundingClientRect().width;
-    let curH = parseFloat(w.style.height) || w.getBoundingClientRect().height;
-    let changed = false;
-
-    const maxW = Math.max(260, window.innerWidth - 12);
-    if (curW > maxW) {
-      curW = maxW;
-      w.style.width = Math.round(curW) + 'px';
-      changed = true;
-    }
-
-    const maxH = Math.max(120, window.innerHeight - minTop - 12);
-    if (curH > maxH && !w.classList.contains('min')) {
-      curH = maxH;
-      w.style.height = Math.round(curH) + 'px';
-      changed = true;
-    }
-
-    const maxAllowedLeft = Math.max(4, window.innerWidth - curW - 8);
-    let newL = curL;
-    if (newL > maxAllowedLeft) { newL = maxAllowedLeft; changed = true; }
-    if (newL < 4) { newL = 4; changed = true; }
-
-    let newT = curT;
-    const maxAllowedTop = Math.max(minTop, window.innerHeight - (w.classList.contains('min') ? 36 : Math.min(curH, 80)));
-    if (newT > maxAllowedTop) { newT = maxAllowedTop; changed = true; }
-    if (newT < minTop) { newT = minTop; changed = true; }
-
-    if (changed) {
-      w.style.left = Math.round(newL) + 'px';
-      w.style.top = Math.round(newT) + 'px';
-      if (w.id && S.layout && S.layout[w.id]) {
-        S.layout[w.id].left = w.style.left;
-        S.layout[w.id].top = w.style.top;
-        S.layout[w.id].width = w.style.width;
-        if (!w.classList.contains('min')) S.layout[w.id].height = w.style.height;
-        save(true);
-      }
-    }
-  });
+  wmReflow();
 
   if (S.dockWidth) {
     const maxDockW = Math.min(680, Math.max(280, Math.round(window.innerWidth * 0.65)));
@@ -7593,6 +7767,10 @@ window.addEventListener('resize', () => {
 
   updateDockSplitterVisibility();
 });
+window.addEventListener('orientationchange', () => { wmScheduleReflow(); setTimeout(wmScheduleReflow, 350); });
+if (window.visualViewport) window.visualViewport.addEventListener('resize', wmScheduleReflow);
+window.addEventListener('pageshow', wmScheduleReflow);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(wmScheduleReflow).catch(() => {});
 
 // Retro Window Manager Keyboard Shortcuts: F6 (Cycle), Alt+F4 / Ctrl+F4 (Close), Escape (Close/Cancel)
 window.addEventListener('keydown', e => {
@@ -7621,8 +7799,12 @@ window.addEventListener('keydown', e => {
       closeDialog(openModal);
       return;
     }
-    // 2. If user is inside an input, textarea or contenteditable, don't close the window
-    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable)) {
+    // 2. An open drop-down menu (or focus in the menu bar) owns Escape: it closes the menu, not the window.
+    if (document.querySelector('.menu') || (e.target && e.target.closest && e.target.closest('#menubar'))) {
+      return;
+    }
+    // 3. If user is inside an input, textarea, select or contenteditable, don't close the window
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT' || e.target.isContentEditable)) {
       return;
     }
     // 3. Full-video mode
@@ -7738,6 +7920,8 @@ if (S.layout) {
       if (maxBtn) { maxBtn.textContent = '❐'; maxBtn.title = 'Restore Window'; }
     }
   });
+  // Saved positions may come from a bigger screen or the other orientation: fit them to this one.
+  wmReflow();
 
   const activeId = S.layout.activeWindow;
   const activeEl = activeId ? document.getElementById(activeId) : null;
