@@ -1282,6 +1282,8 @@ body.dj-mode .dj-workspace {
 }
 
 /* ---- DJ console: responsive layout & touch polish ---- */
+.wave-canvas-wrap { position: relative; height: 54px; min-width: 0; }
+.wave-canvas-wrap .wave-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .dj-mixer { min-width: 0; }
 .dj-mixer > * { max-width: 100%; }
 .xf-curve-controls, .motor-torque-row, .scratch-env-row, .vinyl-vintage-row { flex-wrap: wrap; row-gap: 3px; }
@@ -1302,6 +1304,12 @@ body.dj-mode .dj-workspace {
 .dj-fx-pad, .loop-btn, .beatjump-btn, .cues-row button, .deck-transport button, .pitch-bend-btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .crate-list { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .crate-tree-item { min-height: 22px; }
+
+.dj-deck.deck-drop-over { outline: 2px dashed var(--navy); outline-offset: -3px; background: rgba(0, 0, 128, 0.08); }
+@media (max-width: 480px) {
+  .crate-table th:nth-child(3), .crate-table td:nth-child(3),
+  .crate-table th:nth-child(6), .crate-table td:nth-child(6) { display: none; }
+}
 
 /* Phones: decks side by side, mixer full width underneath */
 @media (max-width: 680px) and (min-width: 360px) {
@@ -7921,7 +7929,7 @@ async function auditionTrack(trackId) {
     if (currentAuditionTrackId !== trackId) return;
     const elapsed = (performance.now() - auditionStartTime) / 1000;
     const progress = Math.min(1.0, elapsed / auditionDuration);
-    const canvas = document.querySelector(`.crate-mini-wave[data-trackid="${trackId}"]`);
+    const canvas = document.querySelector(`.crate-mini-wave[data-trackid="${CSS.escape(String(trackId))}"]`);
     if (canvas) {
       const peaks = miniPeaksCache.get(trackId);
       drawMiniWaveformCanvas(canvas, peaks, null, true, progress);
@@ -8943,6 +8951,7 @@ function playDeck(deckId, offsetSec, motorResume = false, releaseVelocity = 0) {
   const resumeGain = ctx.createGain();
   d.source.connect(resumeGain);
   resumeGain.connect(d.eqLow);
+  d.resumeGain = resumeGain;
 
   // Connect Vinyl Audio Wow & Flutter LFO to modulate source playbackRate in real time
   if (d.wowFlutterGain) {
@@ -9015,8 +9024,9 @@ function setDeckAutoLoop(deckId, bars) {
     return;
   }
 
-  const effBpm = Math.max(20, d.bpm * (1.0 + (d.pitch || 0) + (d.nudgeDelta || 0)));
-  const beatSec = 60 / effBpm;
+  // Loop points live in buffer seconds, so the grid uses the track's native BPM;
+  // pitch only changes how fast the buffer is played, not where its beats are.
+  const beatSec = 60 / Math.max(20, d.bpm || 120);
   const barSec = 4 * beatSec;
   const loopDur = bars * barSec;
   const dur = d.buffer.duration;
@@ -9102,8 +9112,7 @@ function deckBeatJump(deckId, barsDelta) {
     return;
   }
 
-  const effBpm = Math.max(20, d.bpm * (1.0 + (d.pitch || 0) + (d.nudgeDelta || 0)));
-  const beatSec = 60 / effBpm;
+  const beatSec = 60 / Math.max(20, d.bpm || 120); // buffer-time beat (native BPM)
   const jumpSec = barsDelta * 4 * beatSec;
   const dur = d.buffer.duration;
   const curPos = getDeckCurrentTime(d);
@@ -9142,14 +9151,26 @@ function stopDeck(deckId, updatePauseTime = true) {
     d.pauseTime = getDeckCurrentTime(d);
   }
   if (d.source) {
+    const src = d.source, g = d.resumeGain;
     try {
       if (d.wowFlutterGain) {
-        try { d.wowFlutterGain.disconnect(d.source.playbackRate); } catch (_) {}
+        try { d.wowFlutterGain.disconnect(src.playbackRate); } catch (_) {}
       }
-      d.source.stop();
-      d.source.disconnect();
+      if (A.ctx && g) {
+        // 6ms fade instead of a hard cut: no click on pause / cue / hot-cue jumps
+        const t = A.ctx.currentTime;
+        g.gain.cancelScheduledValues(t);
+        g.gain.setValueAtTime(g.gain.value, t);
+        g.gain.linearRampToValueAtTime(0, t + 0.006);
+        src.onended = () => { try { src.disconnect(); g.disconnect(); } catch (_) {} };
+        src.stop(t + 0.008);
+      } else {
+        src.stop();
+        src.disconnect();
+      }
     } catch (_) {}
     d.source = null;
+    d.resumeGain = null;
   }
   d.playing = false;
 
@@ -9304,8 +9325,9 @@ function syncDeck(deckId) {
   setDeckPitch(deckId, targetPitch, true);
 
   if (dThis.playing && dOther.playing && dThis.buffer && dOther.buffer) {
-    const beatSecThis = 60 / (dThis.bpm * (1.0 + targetPitch));
-    const beatSecOther = 60 / effOtherBpm;
+    // Positions are buffer seconds: measure each deck's phase on its native beat grid
+    const beatSecThis = 60 / dThis.bpm;
+    const beatSecOther = 60 / dOther.bpm;
     const otherPos = getDeckCurrentTime(dOther);
     const otherBeatPhase = (otherPos % beatSecOther) / beatSecOther;
     
@@ -9360,11 +9382,27 @@ function loadTrackToDeck(deckId, trackObj) {
   d.bpm = trackObj.bpm || 120;
   d.pauseTime = 0;
   d.pitch = 0;
+  d.nudgeDelta = 0;
+
+  // A new record: the old loop region and hot cues point into the previous buffer
+  if (d.loopActive) {
+    d.loopActive = false; d.loopBars = 0; d.loopStart = 0; d.loopEnd = 0;
+    [1, 2, 4].forEach(b => { const btn = $(`#btnLoop${deckId}${b}`); if (btn) btn.classList.remove('active'); });
+    const btnExit = $(`#btnLoopExit${deckId}`); if (btnExit) btnExit.disabled = true;
+    const pill = $(`#loopStatus${deckId}`); if (pill) { pill.textContent = 'OFF'; pill.classList.remove('active'); }
+  }
+  if (Array.isArray(d.hotCues)) d.hotCues.fill(0);
+  if (Array.isArray(d.hotCueSet)) d.hotCueSet.fill(false);
+  [1, 2, 3, 4].forEach(i => { const b = $(`#btnHot${deckId}${i}`); if (b) b.classList.remove('active'); });
 
   const bpmInput = $(`#bpm${deckId}`); if (bpmInput) bpmInput.value = d.bpm;
-  const pDisp = $(`#pitchDisp${deckId}`); if (pDisp) pDisp.textContent = '+0.0%';
+  const pDisp = $(`#pitchDisp${deckId}`); if (pDisp) pDisp.textContent = '±0.0%';
   const pSlider = $(`#pitch${deckId}`); if (pSlider) pSlider.value = 0;
-  const titleEl = $(`#djTitle${deckId}`); if (titleEl) titleEl.textContent = `${deckId}: ${d.trackName} [${d.bpm} BPM]`;
+  const titleEl = $(`#djTitle${deckId}`);
+  if (titleEl) {
+    titleEl.textContent = `${deckId}: ${d.trackName} [${d.bpm} BPM]`;
+    titleEl.title = `${d.trackName} · ${d.bpm} BPM`;
+  }
 
   const afterBuffer = (buf) => {
     d.buffer = buf;
@@ -9822,6 +9860,34 @@ const MIDI_PAD_MAP = {
   48: 'horn',  49: 'rewind', 50: 'boom',  51: 'fresh'
 };
 
+// Mixer / transport mapping for generic controllers (any channel).
+// CC value 0-127 is scaled onto the on-screen control's own min..max and fed
+// through its normal 'input' handler, so MIDI and touch share one code path.
+const MIDI_CC_MAP = {
+  7: 'volA', 8: 'volB', 10: 'crossfader',
+  14: 'pitchA', 15: 'pitchB',
+  16: 'eqHiA', 17: 'eqMidA', 18: 'eqLowA',
+  19: 'eqHiB', 20: 'eqMidB', 21: 'eqLowB',
+  22: 'samplerGain', 23: 'samplerPitch'
+};
+const MIDI_BUTTON_MAP = {
+  52: 'btnPlayA', 53: 'btnCueA', 54: 'btnSyncA',
+  55: 'btnPlayB', 56: 'btnCueB', 57: 'btnSyncB',
+  58: 'killBassA', 59: 'killBassB'
+};
+
+function applyMIDIControlChange(cc, value) {
+  const el = document.getElementById(MIDI_CC_MAP[cc] || '');
+  if (!el) return false;
+  const min = parseFloat(el.min), max = parseFloat(el.max);
+  const step = parseFloat(el.step) || 0;
+  let v = min + (Math.max(0, Math.min(127, value)) / 127) * (max - min);
+  if (step > 0) v = Math.round((v - min) / step) * step + min;
+  el.value = String(v);
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  return true;
+}
+
 let _midiAccess = null;
 let _midiEnabled = false;
 
@@ -9832,7 +9898,7 @@ function updateMIDIUI() {
     const count = _midiAccess?.inputs?.size || 0;
     badge.classList.add('midi-connected');
     badge.textContent = count > 0 ? `MIDI: ${count}` : 'MIDI ON';
-    badge.title = `Web MIDI Active: ${count} input device(s) connected. Notes 36-39 → Pads 5-8`;
+    badge.title = `Web MIDI Active: ${count} input device(s) connected.\nNotes 36-51 → Pads 5-8 · 52-54 Play/Cue/Sync A · 55-57 Play/Cue/Sync B · 58/59 Kill Bass A/B\nCC 7/8 Vol A/B · CC 10 Crossfader · CC 14/15 Pitch A/B · CC 16-18 EQ A · CC 19-21 EQ B · CC 22/23 Pad Trim/Pitch`;
   } else {
     badge.classList.remove('midi-connected');
     badge.textContent = 'MIDI';
@@ -9846,6 +9912,16 @@ function handleMIDIMessage(data) {
   const note = data[1];
   const velocity = data.length > 2 ? data[2] : 127;
   const type = status & 0xF0;
+
+  if (type === 0xB0) {
+    applyMIDIControlChange(note, velocity);
+    return;
+  }
+  if (type === 0x90 && velocity > 0 && MIDI_BUTTON_MAP[note]) {
+    const btn = document.getElementById(MIDI_BUTTON_MAP[note]);
+    if (btn && !btn.disabled) btn.click();
+    return;
+  }
 
   if (type === 0x90 && velocity > 0) {
     const padKey = MIDI_PAD_MAP[note];
@@ -10874,6 +10950,7 @@ function initPlatterScratch(canvasId, deckId) {
   let lastTime = 0;
   let activePointerId = null;
   let lastSpeed = 0;
+  let lastDir = 1;
 
   const getAngle = (e) => {
     const rect = canvas.getBoundingClientRect();
@@ -10948,6 +11025,17 @@ function initPlatterScratch(canvasId, deckId) {
     const now = performance.now();
     const curAngle = getAngle(e);
 
+    // Centre dead zone: near the spindle a fingertip's jitter is a huge angle change
+    {
+      const r = canvas.getBoundingClientRect();
+      const ddx = e.clientX - (r.left + r.width / 2), ddy = e.clientY - (r.top + r.height / 2);
+      if (Math.sqrt(ddx * ddx + ddy * ddy) < Math.min(r.width, r.height) * 0.09) {
+        lastAngle = curAngle;
+        lastTime = now;
+        return;
+      }
+    }
+
     // Continuous circular delta avoiding quadrant jumping at -PI / +PI boundary
     let delta = Math.atan2(Math.sin(curAngle - lastAngle), Math.cos(curAngle - lastAngle));
 
@@ -10983,6 +11071,7 @@ function initPlatterScratch(canvasId, deckId) {
     const speed = Math.abs(radPerSec);
     const dir = effectiveDelta >= 0 ? 1 : -1;
     lastSpeed = speed;
+    lastDir = dir;
 
     if (!d.trajectoryHistory) d.trajectoryHistory = [];
     d.trajectoryHistory.push({
@@ -11039,7 +11128,7 @@ function initPlatterScratch(canvasId, deckId) {
     } else {
       // Rotational inertia coasting if flicked / spun while paused
       if (lastSpeed > 0.35) {
-        d.inertiaVelocity = lastSpeed * (lastAngle >= 0 ? 1 : -1);
+        d.inertiaVelocity = lastSpeed * lastDir; // coast the way the hand was moving
         d.isInertiaSpinning = true;
       } else {
         d.inertiaVelocity = 0;
@@ -11053,6 +11142,7 @@ function initPlatterScratch(canvasId, deckId) {
   canvas.addEventListener('pointerup', stopScratch);
   canvas.addEventListener('pointercancel', stopScratch);
   canvas.addEventListener('lostpointercapture', stopScratch);
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
 }
 
 // TURNTABLE & WAVEFORM RENDERING (Siklus 2: Technics SL-1200MK2 Stroboscopic Dots & Strobe Lamp)
@@ -11364,13 +11454,16 @@ function drawStackedWaveforms() {
     }
 
     // Ensure peaks cached
-    if (!d.waveformPeaks) {
+    // (re-computed when a new record is loaded or the canvas is resized)
+    if (!d.waveformPeaks || d._peaksBuffer !== d.buffer || d._peaksWidth !== w) {
       d.waveformPeaks = generateWaveformPeaks(d.buffer, w);
+      d._peaksBuffer = d.buffer;
+      d._peaksWidth = w;
     }
 
-    // Beat grid lines
+    // Beat grid lines (buffer time, so the native BPM)
     if (d.bpm && dur > 0) {
-      const beatSec = 60 / (d.bpm * (1.0 + (d.pitch || 0)));
+      const beatSec = 60 / d.bpm;
       const totalBeats = Math.floor(dur / beatSec);
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
       ctx.lineWidth = 1;
@@ -11468,6 +11561,25 @@ function drawStackedWaveforms() {
 function initWaveformScrubbing() {
   const canvas = document.getElementById('stackedWaveforms') || document.getElementById('djWaveCanvas');
   if (!canvas) return;
+
+  // Keep the overview's bitmap 1:1 with its CSS width, so labels stay legible on
+  // phones and the waveform stays crisp on wide screens (was a fixed 640px stretched).
+  if (typeof ResizeObserver === 'function') {
+    // Observe the wrapper (the canvas is absolutely positioned inside it, so its
+    // bitmap size can never feed back into the layout that sizes it).
+    const wrap = canvas.parentElement;
+    let raf = 0;
+    new ResizeObserver(() => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const cw = Math.min(2400, Math.round(wrap.clientWidth));
+        if (cw >= 160 && Math.abs(cw - canvas.width) > 1) {
+          canvas.width = cw;
+          drawStackedWaveforms();
+        }
+      });
+    }).observe(wrap);
+  }
 
   let isSeeking = false;
   let lastSeekThrottle = 0;
@@ -12250,19 +12362,21 @@ function refreshCrateTable() {
         const isSel = (t.id === selectedTrackId);
         const isCustom = !DEFAULT_TRACKS_META.some(d => d.id === t.id);
         const durFormatted = formatTrackDuration(t.duration);
-        return `<tr data-trackid="${t.id}" class="${isSel ? 'selected' : ''}" style="cursor:pointer" title="Double click to Load to Deck A (or click Deck A/B)">
-          <td><b>${t.name}</b></td>
-          <td>${t.bpm || '--'}</td>
-          <td>${t.key || '--'}</td>
+        // Names and ids come from user files and imported bundles: escape before templating
+        const id = esc(t.id);
+        return `<tr data-trackid="${id}" class="${isSel ? 'selected' : ''}" draggable="true" style="cursor:pointer" title="Double click to Load to Deck A, or drag onto a deck">
+          <td><b>${esc(t.name || 'Untitled')}</b></td>
+          <td>${esc(t.bpm || '--')}</td>
+          <td>${esc(t.key || '--')}</td>
           <td>${durFormatted}</td>
           <td class="cell-waveform" style="text-align:center;padding:1px 4px;width:72px">
-            <canvas class="crate-mini-wave" data-trackid="${t.id}" width="64" height="14" title="Micro Waveform Preview (Click to audition 4s)" style="cursor:pointer;display:inline-block;vertical-align:middle;background:#0B0E14;border:1px solid #7f9db9;border-radius:1px"></canvas>
+            <canvas class="crate-mini-wave" data-trackid="${id}" width="64" height="14" title="Micro Waveform Preview (Click to audition 4s)" style="cursor:pointer;display:inline-block;vertical-align:middle;background:#0B0E14;border:1px solid #7f9db9;border-radius:1px"></canvas>
           </td>
-          <td><span style="font-size:10px;padding:1px 4px;background:rgba(0,0,0,0.06);border:1px solid rgba(0,0,0,0.15)">${t.crate}</span></td>
+          <td><span style="font-size:10px;padding:1px 4px;background:rgba(0,0,0,0.06);border:1px solid rgba(0,0,0,0.15)">${esc(t.crate || 'imported')}</span></td>
           <td style="text-align:right">
-            <button class="btn98 btn-quick-load" data-action="loadA" data-trackid="${t.id}" title="Load to Deck A">Deck A</button>
-            <button class="btn98 btn-quick-load" data-action="loadB" data-trackid="${t.id}" title="Load to Deck B">Deck B</button>
-            ${isCustom ? `<button class="btn98 btn-quick-load" data-action="delete" data-trackid="${t.id}" style="color:#b00;font-weight:bold" title="Delete from Crate">✕</button>` : ''}
+            <button class="btn98 btn-quick-load" data-action="loadA" data-trackid="${id}" title="Load to Deck A">Deck A</button>
+            <button class="btn98 btn-quick-load" data-action="loadB" data-trackid="${id}" title="Load to Deck B">Deck B</button>
+            ${isCustom ? `<button class="btn98 btn-quick-load" data-action="delete" data-trackid="${id}" style="color:#b00;font-weight:bold" title="Delete from Crate">✕</button>` : ''}
           </td>
         </tr>`;
       }).join('');
@@ -12628,6 +12742,78 @@ function initCrateDragAndDrop() {
   });
 }
 
+// Look a crate track up by id: generated buffers in memory first, then IndexedDB
+async function resolveCrateTrack(trackId) {
+  if (!trackId) return null;
+  const meta = DEFAULT_TRACKS_META.find(t => t.id === trackId);
+  if (inMemoryBuffers[trackId]) {
+    const row = document.querySelector(`#crateTableBody tr[data-trackid="${CSS.escape(String(trackId))}"]`);
+    const name = meta ? meta.name : (row?.querySelector('b')?.textContent || trackId);
+    const bpm = meta ? meta.bpm : (parseInt(row?.querySelector('td:nth-child(2)')?.textContent) || 120);
+    return { id: trackId, name, bpm, buffer: inMemoryBuffers[trackId] };
+  }
+  if (!crateDB) return null;
+  return CrateTxQueue.runRead((store, tx, resolve) => {
+    const req = store.get(trackId);
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => resolve(null);
+  });
+}
+
+// Drag a crate row (or an audio file from the desktop) onto a deck to load it
+function initDeckDropTargets() {
+  const tbody = $('#crateTableBody');
+  if (tbody) {
+    tbody.addEventListener('dragstart', e => {
+      const tr = e.target.closest && e.target.closest('tr[data-trackid]');
+      if (!tr || !e.dataTransfer) return;
+      e.dataTransfer.setData('application/x-tnaf-track', tr.dataset.trackid);
+      e.dataTransfer.setData('text/plain', tr.querySelector('b')?.textContent || tr.dataset.trackid);
+      e.dataTransfer.effectAllowed = 'copy';
+    });
+  }
+  ['A', 'B'].forEach(deckId => {
+    const box = document.getElementById('deckBox' + deckId);
+    if (!box) return;
+    const accepts = e => {
+      const types = e.dataTransfer ? Array.from(e.dataTransfer.types || []) : [];
+      return types.includes('application/x-tnaf-track') || types.includes('Files');
+    };
+    box.addEventListener('dragover', e => {
+      if (!accepts(e)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+      box.classList.add('deck-drop-over');
+    });
+    box.addEventListener('dragleave', e => {
+      if (!box.contains(e.relatedTarget)) box.classList.remove('deck-drop-over');
+    });
+    box.addEventListener('drop', async e => {
+      if (!accepts(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      box.classList.remove('deck-drop-over');
+      const trackId = e.dataTransfer.getData('application/x-tnaf-track');
+      if (trackId) {
+        const track = await resolveCrateTrack(trackId);
+        if (track) loadTrackToDeck(deckId, track);
+        else status(`Could not find track ${trackId}`);
+        return;
+      }
+      const file = Array.from(e.dataTransfer.files || []).find(f => /^audio\//.test(f.type) || /\.(wav|mp3|ogg|oga|webm|m4a|aac|flac)$/i.test(f.name));
+      if (!file) { status('Drop an audio file or a crate track onto the deck.'); return; }
+      initDJAudio();
+      try {
+        const buf = await A.ctx.decodeAudioData(await file.arrayBuffer());
+        const bpm = (typeof estimateBpmFromBuffer === 'function' && estimateBpmFromBuffer(buf)) || 120;
+        loadTrackToDeck(deckId, { name: file.name.replace(/\.[^.]+$/, ''), bpm: Math.round(bpm), buffer: buf });
+      } catch (err) {
+        status(`❌ Could not decode "${file.name}"`);
+      }
+    });
+  });
+}
+
 function initCrateSorting() {
   const headers = document.querySelectorAll('.crate-table th[data-sort]');
   headers.forEach(th => {
@@ -12756,13 +12942,25 @@ function initDJEvents() {
       if (typeof prewarmSamplerAudio === 'function') prewarmSamplerAudio();
       const padKey = el.getAttribute('data-pad') || el.getAttribute('data-key');
       if (padHoldTimer) clearTimeout(padHoldTimer);
+      el._rolledThisPress = false;
       padHoldTimer = setTimeout(() => {
         if (isHeld) {
           const div = document.getElementById('selSamplerRoll')?.value || '1/8';
+          el._rolledThisPress = true;
           startSamplerRoll(padKey, div);
         }
       }, 220);
     });
+    // A hold that turned into a stutter roll must not fire one more hit on release
+    el.addEventListener('click', e => {
+      if (el._rolledThisPress) {
+        el._rolledThisPress = false;
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      }
+    }, true);
+    // Long-press on touch screens: no context menu / callout over the pad
+    el.addEventListener('contextmenu', e => e.preventDefault());
 
     const onRelease = () => {
       isHeld = false;
@@ -13042,7 +13240,7 @@ function initDJEvents() {
     let track = null;
 
     if (inMemoryBuffers[selectedTrackId]) {
-      const row = document.querySelector(`tr[data-trackid="${selectedTrackId}"]`);
+      const row = document.querySelector(`tr[data-trackid="${CSS.escape(String(selectedTrackId))}"]`);
       const name = meta ? meta.name : (row?.querySelector('b')?.textContent || selectedTrackId);
       const bpm = meta ? meta.bpm : (parseInt(row?.querySelector('td:nth-child(2)')?.textContent) || 120);
       track = { id: selectedTrackId, name, bpm, buffer: inMemoryBuffers[selectedTrackId] };
@@ -13108,6 +13306,7 @@ function initDJEvents() {
   }
 
   initCrateDragAndDrop();
+  initDeckDropTargets();
   initCrateSorting();
 
   const btnExpT = $('#btnExportTNAF');
