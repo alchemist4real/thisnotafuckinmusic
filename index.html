@@ -7746,9 +7746,16 @@ function renderMapRows() {
   rows.querySelectorAll('input[data-slotidx]').forEach(inp => {
     inp.addEventListener('change', e => {
       const idx = +e.target.dataset.slotidx;
-      S.slots[idx] = e.target.value.trim();
+      /* only real chord names reach the pads (the camera and keys play exactly what is stored) */
+      const c = T.parseChord(e.target.value);
+      if (!c) { e.target.style.color = 'var(--rec)'; e.target.value = S.slots[idx]; status('“' + e.target.value + '” kept: type a chord name like Fm, G7/B or Cmaj9.'); return; }
+      e.target.style.color = '';
+      S.slots[idx] = T.chordName(c, flats());
+      e.target.value = S.slots[idx];
       S.slotPreset = 'custom';
+      syncControls('slotPreset');
       updatePads();
+      renderSheet();
       save();
     });
   });
